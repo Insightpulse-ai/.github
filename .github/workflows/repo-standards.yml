@@ -70,9 +70,13 @@ jobs:
         run: |
           set +e
           pattern='insightpulseai\.net|supabase\.co|workers\.cloudflare\.com|vercel\.app|digitalocean\.com|mailgun\.(net|org)|n8n\.io|mattermost\.com'
+          # Exclude files that LIST deprecations as policy (these are the
+          # source of truth for what's banned, not violations).
           violations=$(grep -rEn \
             --include='*.md' --include='*.yml' --include='*.yaml' --include='*.json' --include='*.toml' \
             --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=archive \
+            --exclude='CONTRIBUTING.md' \
+            --exclude='DEPRECATED.md' \
             "$pattern" . 2>/dev/null || true)
           if [ -n "$violations" ]; then
             echo "::error::Found references to deprecated stacks:"

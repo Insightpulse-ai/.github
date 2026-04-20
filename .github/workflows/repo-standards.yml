@@ -23,6 +23,13 @@ on:
         required: false
         type: number
         default: 200
+  workflow_dispatch:
+    inputs:
+      claude_md_max_lines:
+        description: Max allowed lines in CLAUDE.md
+        required: false
+        type: number
+        default: 200
 
 jobs:
   required-files:

@@ -15,8 +15,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Write embedded link-check config
+        # Embed the config inline so this workflow is self-contained when
+        # called as a reusable workflow from sibling repos that don't ship
+        # their own config file.
+        shell: bash
+        run: |
+          cat > /tmp/md-link-check.json <<'EOF'
+          {
+            "ignorePatterns": [
+              {"pattern": "^https://github.com/Insightpulse-ai/"}
+            ],
+            "retryOn429": true,
+            "retryCount": 3,
+            "fallbackRetryDelay": "30s",
+            "aliveStatusCodes": [200, 206, 301, 302, 307, 308]
+          }
+          EOF
       - uses: gaurav-nelson/github-action-markdown-link-check@v1
         with:
           use-quiet-mode: yes
           use-verbose-mode: yes
-          config-file: .github/markdown-link-check-config.json
+          config-file: /tmp/md-link-check.json

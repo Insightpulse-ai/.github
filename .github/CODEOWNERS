@@ -1,0 +1,9 @@
+# Default org-wide CODEOWNERS
+#
+# This file is inherited by every Insightpulse-ai repo that does not define
+# its own .github/CODEOWNERS. Repos with their own CODEOWNERS override this.
+#
+# Solo phase: @jgtolentino is default reviewer on every PR.
+# Expand this file as the org adds members and establishes path-scoped owners.
+
+* @jgtolentino

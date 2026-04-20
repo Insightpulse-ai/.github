@@ -1,0 +1,82 @@
+name: repo-standards
+
+# Runs on this .github repo itself, and is callable as a reusable workflow
+# from sibling Insightpulse-ai repos to enforce the bootstrap contract.
+#
+# Content repos consume this by adding .github/workflows/call-standards.yml:
+#   jobs:
+#     call-standards:
+#       uses: Insightpulse-ai/.github/.github/workflows/repo-standards.yml@main
+#
+# Per org CI authority split: GHA handles repo CI, nonprod deploys, package
+# publish. Azure Pipelines remains sole authority for production deploys.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_call:
+    inputs:
+      claude_md_max_lines:
+        description: Max allowed lines in CLAUDE.md
+        required: false
+        type: number
+        default: 200
+
+jobs:
+  required-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required files
+        shell: bash
+        run: |
+          set -e
+          missing=()
+          [ -f README.md ] || missing+=("README.md")
+          [ -f CONTRIBUTING.md ] || missing+=("CONTRIBUTING.md")
+          if [ ${#missing[@]} -ne 0 ]; then
+            echo "::error::Missing required files: ${missing[*]}"
+            exit 1
+          fi
+          echo "All required files present."
+
+  claude-md-budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enforce CLAUDE.md line budget (if present)
+        shell: bash
+        run: |
+          if [ ! -f CLAUDE.md ]; then
+            echo "No CLAUDE.md — skipping budget check."
+            exit 0
+          fi
+          max="${{ inputs.claude_md_max_lines || 200 }}"
+          lines=$(wc -l < CLAUDE.md | tr -d ' ')
+          echo "CLAUDE.md: $lines lines (budget: $max)"
+          if [ "$lines" -gt "$max" ]; then
+            echo "::error::CLAUDE.md exceeds $max-line budget ($lines lines). Move path-scoped content to .claude/rules/."
+            exit 1
+          fi
+
+  no-deprecated-refs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan for deprecated stack references
+        shell: bash
+        run: |
+          set +e
+          pattern='insightpulseai\.net|supabase\.co|workers\.cloudflare\.com|vercel\.app|digitalocean\.com|mailgun\.(net|org)|n8n\.io|mattermost\.com'
+          violations=$(grep -rEn \
+            --include='*.md' --include='*.yml' --include='*.yaml' --include='*.json' --include='*.toml' \
+            --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=archive \
+            "$pattern" . 2>/dev/null || true)
+          if [ -n "$violations" ]; then
+            echo "::error::Found references to deprecated stacks:"
+            echo "$violations"
+            exit 1
+          fi
+          echo "No deprecated stack references found."

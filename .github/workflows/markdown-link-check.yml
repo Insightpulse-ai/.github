@@ -18,10 +18,12 @@ jobs:
       - name: Write embedded link-check config
         # Embed the config inline so this workflow is self-contained when
         # called as a reusable workflow from sibling repos that don't ship
-        # their own config file.
+        # their own config file. Must live inside $GITHUB_WORKSPACE because
+        # the markdown-link-check action runs in Docker and only sees the
+        # workspace volume.
         shell: bash
         run: |
-          cat > /tmp/md-link-check.json <<'EOF'
+          cat > "$GITHUB_WORKSPACE/.mlc-config.json" <<'EOF'
           {
             "ignorePatterns": [
               {"pattern": "^https://github.com/Insightpulse-ai/"}
@@ -36,4 +38,4 @@ jobs:
         with:
           use-quiet-mode: yes
           use-verbose-mode: yes
-          config-file: /tmp/md-link-check.json
+          config-file: .mlc-config.json

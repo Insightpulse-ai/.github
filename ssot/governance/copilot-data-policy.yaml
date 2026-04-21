@@ -98,6 +98,24 @@ installed_apps:
     purpose: Databricks Asset Bundle (DAB) Git folder integration for data-intelligence repo
     authority_ref: data-intelligence/databricks/README.md (CI/CD pattern with databricks/setup-cli@v0.9.0)
     state: ACTIVE
+  - name: Claude
+    purpose: Anthropic Claude integration on GitHub repos (PR review, issue triage)
+    authority_ref: CLAUDE.md "Claude Code execution doctrine"
+    state: ACTIVE
+    installed_on: 2026-04-21
+    requires: Anthropic API key OR Claude Pro/Max/Team subscription bound at install time
+    governance_pairing: |
+      Pairs with Copilot Coding Agent (Brief T) — TWO agentic surfaces co-exist:
+        - Copilot Coding Agent: routine code-gen from Issues, validated by Azure Pipelines
+        - Claude / Claude for GitHub: PR review + cross-repo refactors + architecture-aware tasks
+      Both honor CLAUDE.md doctrine; both consume the same .mcp.json shared MCP servers.
+  - name: Claude for GitHub
+    purpose: Anthropic Claude Code agentic surface integrated with GitHub workflows
+    authority_ref: CLAUDE.md "Claude Code execution doctrine" + Rule 31 web-lane PR (#802/#803)
+    state: ACTIVE
+    installed_on: 2026-04-21
+    requires: Anthropic API key OR Claude subscription
+    cross_ref: accelerators-catalog/catalog/claude-ecosystem/index.yaml
 
 # === Apps to install (next) ===
 to_install:

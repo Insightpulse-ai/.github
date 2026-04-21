@@ -2,7 +2,7 @@
 
 > Authority: this file mirrors the doctrine in `CLAUDE.md` for the GitHub Copilot Coding Agent.
 > Do NOT diverge from CLAUDE.md without an ADR.
-> Path-scoped extensions live in `.github/instructions/<scope>.md` (mirrors `.claude/rules/*.md`).
+> Path-scoped extensions live in `.github/instructions/<scope>.instructions.md` (mirrors `.claude/rules/*.md` (per CLAUDE.md doctrine)).
 > Source: `Insightpulse-ai/docs/governance/COPILOT_AGENTIC_SDLC_ADOPTION.md`.
 
 ## Architecture lock (do not violate)

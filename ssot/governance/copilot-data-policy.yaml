@@ -1,0 +1,134 @@
+# Copilot data policy — IPAI org-level
+# Authority: paired with docs/governance/COPILOT_AGENTIC_SDLC_ADOPTION.md (in legacy `Insightpulseai` repo until migrated)
+# Authored: 2026-04-21
+# Trigger: GitHub notice "On April 24 we'll start using GitHub Copilot interaction data for AI model training unless you opt out."
+
+org: Insightpulse-ai
+enterprise: ipai
+
+# === Decision matrix ===
+policy:
+  ai_training_opt_in:
+    state: OPT-OUT
+    decision_date: 2026-04-21
+    deadline_to_act: 2026-04-24
+    reason: |
+      IPAI Copilot interactions surface customer data, BIR/PH regulated material,
+      AGT compliance evidence, finance reconciliations, partner contracts, and
+      Pulser specialist source-of-truth payloads. Allowing GitHub to train models
+      on this material conflicts with:
+        - SAAS_MULTITENANCY_GATES.md T6 (data residency + tenant isolation)
+        - BIR compliance posture (regulated tax data must not leave control plane)
+        - AGT Layer 4.5 PromptDefense Evaluator marketplace differentiator
+        - AppSource publishing requirements (Aug-Sep 2026)
+        - CLAUDE.md Secrets Policy (zero data exfiltration tolerance)
+    enforcement_method:
+      primary: portal-only (REST API not yet exposed as of 2026-04-21)
+      paths:
+        enterprise: https://github.com/enterprises/ipai/settings/copilot
+        organization: https://github.com/organizations/Insightpulse-ai/settings/copilot
+        per_user_override_blocked: enterprise-level policy enforces org default
+      portal_action: Settings > Copilot > Policies > "AI model training" > set to "Block"
+    rest_api_followup: |
+      When GitHub exposes the REST endpoint, encode in CI:
+      gh api -X PATCH /enterprises/ipai/copilot/settings -f ai_model_training=disabled
+
+  public_code_suggestions:
+    state: BLOCK
+    decision_date: 2026-04-21
+    reason: |
+      Avoid license-conflict surface (IPAI compositional + thin-delta posture means
+      our code is mostly bridge/glue; public-code suggestions add no signal but
+      add legal exposure).
+    rest_api_command: |
+      # Currently returns 404 on this org (Copilot Business not on a paid seat plan).
+      # Re-run after seat plan activated:
+      gh api -X PATCH /orgs/Insightpulse-ai/copilot/billing -f public_code_suggestions=block
+    portal_path: https://github.com/organizations/Insightpulse-ai/settings/copilot
+
+  ide_chat:
+    state: ENABLED
+    rationale: needed by Copilot Coding Agent + custom-instructions doctrine (Brief T)
+
+  platform_chat:
+    state: ENABLED
+    rationale: github.com/copilot agentic surface required for Brief T+U custom agents
+
+  cli:
+    state: TO_CONFIGURE
+    rationale: Copilot CLI useful for ops; pending decision on per-user enrollment
+
+  seat_management:
+    state: UNCONFIGURED
+    next_action: assign single-maintainer seat (jake) when paid plan activated
+    cost_estimate_per_seat_per_month: $19 USD (Copilot Business)
+
+# === GHAS trial decision (paired) ===
+github_advanced_security:
+  trial_state: ACTIVE
+  trial_days_left: 28   # as of 2026-04-21
+  expiry_estimate: 2026-05-19
+  decision: DROP_AT_EXPIRY
+  decision_date: 2026-04-21
+  reason: |
+    Defender for DevOps activation (RISK_REGISTER R6 + caf-alz-gap D5) provides
+    GHAS-equivalent code scanning + secret scanning + supply chain alerts, with
+    Azure-native correlation to Defender for Cloud and Sentinel.
+    Copilot Autofix continues to work via free CodeQL default setup.
+    Cost saving: ~$50-100/month per active developer.
+  replacement_chain:
+    code_scanning: GitHub CodeQL (default setup, free) + Defender for DevOps
+    secret_scanning: Defender for DevOps secret scanner (Azure-native)
+    dependency_review: Dependabot (free tier) + Defender for DevOps SCA
+    autofix: Copilot Autofix (free with CodeQL default setup)
+  prerequisite: Defender for Cloud Standard tier MUST be enabled before GHAS expires
+  blocker_to_clear_first: RISK_REGISTER R6 (Defender Standard tier activation)
+
+# === GitHub Apps installed (audit) ===
+installed_apps:
+  - name: Azure Boards
+    purpose: GH-Issues ↔ ADO Boards two-way sync
+    authority_ref: Engineering & Delivery Authority (Azure Boards = portfolio system of record)
+    state: ACTIVE
+  - name: Azure Pipelines
+    purpose: ADO Pipelines triggered from GitHub repo events
+    authority_ref: Engineering & Delivery Authority (Azure Pipelines = sole prod-deploy)
+    state: ACTIVE
+  - name: Databricks
+    purpose: Databricks Asset Bundle (DAB) Git folder integration for data-intelligence repo
+    authority_ref: data-intelligence/databricks/README.md (CI/CD pattern with databricks/setup-cli@v0.9.0)
+    state: ACTIVE
+
+# === Apps to install (next) ===
+to_install:
+  - name: Microsoft Defender for DevOps
+    install_path: Defender for Cloud → Environment settings → Add environment → GitHub
+    install_target: enterprise-wide (covers all 13 repos)
+    authority_ref: caf-alz-gap-analysis.yaml D5 + RISK_REGISTER R6
+    timing: BEFORE 2026-05-19 (GHAS expiry)
+    blocks: dropping GHAS
+
+# === Apps deliberately skipped ===
+skipped_apps:
+  - name: Microsoft Teams for GitHub
+    reason: Slack is canonical (CLAUDE.md). Teams used only for ops alerts via ADO Service Hooks.
+  - name: HipChat / AppVeyor / Bamboo / Jenkins integrations
+    reason: not in IPAI stack (per CLAUDE.md Engineering Authority)
+
+# === Cross-references ===
+cross_references:
+  - docs/governance/COPILOT_AGENTIC_SDLC_ADOPTION.md (legacy Insightpulseai repo, migration pending)
+  - docs/governance/RISK_REGISTER.md R6 (Defender Standard tier)
+  - infra/landing-zones/azure/caf-alz-gap-analysis.yaml D5
+  - CLAUDE.md "Engineering & Delivery Authority"
+  - CLAUDE.md "Secrets Policy"
+  - ssot/governance/agt-adoption.yaml (when landed — Rule 30)
+  - GitHub doc: https://docs.github.com/en/copilot/managing-copilot/managing-policies-and-features-for-copilot-in-your-enterprise
+
+# === Compliance attestation ===
+attestation:
+  signed_by: jake (single-maintainer phase per RACI)
+  signed_on: 2026-04-21
+  next_review: 2026-07-21 (quarterly)
+  bir_relevance: yes — Copilot interactions on IPAI repos may surface BIR-form generation logic
+  appsource_relevance: yes — opt-out evidence required for ISV Success packaging (Aug-Sep 2026 publish target)

@@ -1,0 +1,70 @@
+name: Odoo Linkage
+description: GitHub change that affects Odoo behavior, integration, workflow, reporting, or operational semantics
+title: "[ODOO] "
+labels: ["type:odoo-linkage", "domain:odoo", "boundary:operational"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use when a GitHub change touches an Odoo hook. Forces explicit operational impact analysis.
+
+  - type: input
+    id: odoo_ref
+    attributes:
+      label: Odoo module / model / process / project / milestone
+      placeholder: "ipai_taxpulse_ph / account.move / close-cycle-2026-05"
+    validations:
+      required: true
+
+  - type: input
+    id: ab_id
+    attributes:
+      label: Linked Azure Boards item
+      placeholder: "AB#1234"
+    validations:
+      required: true
+
+  - type: input
+    id: scope
+    attributes:
+      label: Linked repo / package / app
+      placeholder: "odoo/addons/ipai_taxpulse_ph/"
+    validations:
+      required: true
+
+  - type: textarea
+    id: operational_impact
+    attributes:
+      label: Operational impact
+      description: Which business workflow / cycle is affected?
+      placeholder: "Changes how BIR 1601-C form is computed; affects monthly filing cycle for TBWA\\SMP entity."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: actuals_impact
+    attributes:
+      label: Actuals impact?
+      description: Does this change financial or operational actuals in Odoo?
+      options:
+        - "no"
+        - "yes — values / state"
+        - "yes — schema / structure"
+    validations:
+      required: true
+
+  - type: textarea
+    id: semantic_impact
+    attributes:
+      label: Downstream semantic / reporting impact
+      placeholder: "Affects gold_bir_workbench data product; Power BI BIR dashboard needs refresh."
+    validations:
+      required: true
+
+  - type: textarea
+    id: validation_evidence
+    attributes:
+      label: Validation evidence needed
+      placeholder: "- [ ] Odoo tests pass\n- [ ] Form output validated against prior period\n- [ ] Downstream Databricks pipeline green"
+    validations:
+      required: true

@@ -1,0 +1,93 @@
+name: Marketplace Packaging
+description: Preparing listing copy / screenshots / architecture summary / pricing / legal / reviewer artifacts
+title: "[MKT] "
+labels: ["type:marketplace", "domain:commercial"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use for commercial artifacts destined for AppSource / Azure Marketplace / Private Offers.
+        References `marketplace-publishing/offers/SKU_CLASSIFICATION_MATRIX.md` + `EDITION_MATRIX.md`.
+
+  - type: input
+    id: target_offer
+    attributes:
+      label: Target offer
+      description: SKU key from SKU_CLASSIFICATION_MATRIX.md
+      placeholder: "workspace_finance_compliance"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: target_edition
+    attributes:
+      label: Target edition
+      options:
+        - "Starter"
+        - "Professional"
+        - "Premium"
+        - "Enterprise"
+        - "all-editions"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: artifact_type
+    attributes:
+      label: Artifact type
+      options:
+        - "listing copy"
+        - "screenshots"
+        - "hero image / tile icon"
+        - "demo video"
+        - "architecture summary"
+        - "pricing / edition matrix entry"
+        - "legal pack (Privacy / ToS / SLA)"
+        - "reviewer notes"
+        - "support material"
+    validations:
+      required: true
+
+  - type: input
+    id: ab_id
+    attributes:
+      label: Linked Azure Boards item
+      placeholder: "AB#1234"
+    validations:
+      required: true
+
+  - type: textarea
+    id: runtime_dependency
+    attributes:
+      label: Dependency on runtime proof
+      description: Which evidence bundle under docs/evidence/ backs this artifact?
+      placeholder: "docs/evidence/<stamp>/workspace_finance_compliance/"
+    validations:
+      required: true
+
+  - type: textarea
+    id: reviewer_outcome
+    attributes:
+      label: Reviewer-facing outcome
+      description: What must a Microsoft reviewer be able to verify from this artifact?
+      placeholder: "Reviewer can see the Workspace connects to Odoo, runs close cycle, produces BIR form..."
+    validations:
+      required: true
+
+  - type: input
+    id: due_date
+    attributes:
+      label: Due date
+      placeholder: "YYYY-MM-DD"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: publish_blocker
+    attributes:
+      label: Publish blocker?
+      options:
+        - "no"
+        - "yes"
+    validations:
+      required: true

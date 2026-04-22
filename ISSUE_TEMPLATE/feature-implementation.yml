@@ -1,0 +1,83 @@
+name: Feature Implementation
+description: Implementing a user-facing or system-facing capability in code
+title: "[FEAT] "
+labels: ["type:feature", "truth:engineering-evidence"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use for delivering functionality linked to Boards Features/PBIs.
+        **Do not use** for packaging/listing copy, operational bugs without implementation scope, or release checklists.
+
+  - type: textarea
+    id: business_outcome
+    attributes:
+      label: Business outcome
+      description: What business value does this deliver? 1–3 sentences.
+      placeholder: "Finance team can..."
+    validations:
+      required: true
+
+  - type: input
+    id: ab_id
+    attributes:
+      label: Linked Azure Boards item
+      description: "Format: AB#<id>"
+      placeholder: "AB#1234"
+    validations:
+      required: true
+
+  - type: input
+    id: scope
+    attributes:
+      label: Repo / package / app / path
+      description: Where does this land?
+      placeholder: "agent-platform/apps/pulser-m365-agent/"
+    validations:
+      required: true
+
+  - type: input
+    id: odoo_scope
+    attributes:
+      label: Linked Odoo scope (if applicable)
+      description: module / model / process / project / milestone
+      placeholder: "account.move / ipai_taxpulse_ph"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: truth_boundary
+    attributes:
+      label: Truth-boundary impact
+      options:
+        - label: Planning (Azure Boards)
+        - label: Operational actuals (Odoo)
+        - label: Engineering evidence (GitHub)
+        - label: Semantic / reporting (Fabric / Databricks)
+
+  - type: textarea
+    id: testing
+    attributes:
+      label: Testing / evidence expectations
+      placeholder: "Unit tests in X, eval scenarios at Y, screenshot evidence for Z"
+    validations:
+      required: true
+
+  - type: input
+    id: release_target
+    attributes:
+      label: Release target
+      description: Milestone key (e.g. FCW-2026-06-PUBLISH)
+      placeholder: "FCW-2026-06-PUBLISH"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: publish_impact
+    attributes:
+      label: Publish impact
+      options:
+        - "no"
+        - "yes"
+    validations:
+      required: true

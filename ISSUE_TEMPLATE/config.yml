@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Architecture + Planning (Azure Boards)
+    url: https://dev.azure.com/insightpulse/ipai-platform
+    about: Create Epics / Features / PBIs / Tasks. Azure Boards owns the plan.
+  - name: Governance doctrine
+    url: https://github.com/Insightpulse-ai/docs/tree/main/governance
+    about: Planning / ADO surface / rollout runbooks + AGT policy
+  - name: Open tools and accelerators
+    url: https://github.com/Insightpulse-ai/accelerators-catalog
+    about: Upstream adoption decisions + open-tool crosswalks

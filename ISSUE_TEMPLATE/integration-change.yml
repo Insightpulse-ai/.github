@@ -1,0 +1,85 @@
+name: Integration Change
+description: Changing system linkages or contracts across truth boundaries
+title: "[INT] "
+labels: ["type:integration", "boundary:cross-system", "risk:contract"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use when changing or establishing linkages between:
+        - Odoo ↔ Azure Boards
+        - Azure Boards ↔ GitHub
+        - Databricks ↔ Fabric
+        - Odoo ↔ semantic layer
+        - platform ↔ external system
+
+  - type: input
+    id: source
+    attributes:
+      label: Source system
+      placeholder: "Odoo / Azure Boards / Databricks / Fabric / platform"
+    validations:
+      required: true
+
+  - type: input
+    id: target
+    attributes:
+      label: Target system
+      placeholder: "Odoo / Azure Boards / Databricks / Fabric / platform"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: authoritative_boundary
+    attributes:
+      label: Authoritative truth boundary
+      options:
+        - "Odoo — operational actuals"
+        - "Azure Boards — plan"
+        - "GitHub — engineering evidence"
+        - "Semantic layer — governed consumption"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: write_path
+    attributes:
+      label: Write path allowed?
+      options:
+        - "no (read-only)"
+        - "yes — must route through AGT-gated Odoo specialist"
+        - "yes — direct (requires ADR justification)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: contract_impact
+    attributes:
+      label: Contract / schema impact
+      placeholder: "Adds field X; changes freshness SLA from Y to Z; renames contract..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: rollback
+    attributes:
+      label: Rollback / containment note
+      placeholder: "If integration fails: ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence required
+      placeholder: "Contract test at X, integration smoke test at Y, audit log sample..."
+    validations:
+      required: true
+
+  - type: input
+    id: ab_id
+    attributes:
+      label: Linked Azure Boards item
+      placeholder: "AB#1234"
+    validations:
+      required: true

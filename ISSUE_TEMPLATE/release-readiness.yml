@@ -1,0 +1,99 @@
+name: Release Readiness
+description: Coordinate release trains, assess go/no-go, gate publish or deployment readiness
+title: "[REL] "
+labels: ["type:release", "governance:readiness"]
+body:
+  - type: input
+    id: release_name
+    attributes:
+      label: Release / milestone name
+      placeholder: "FCW-2026-06-PUBLISH"
+    validations:
+      required: true
+
+  - type: input
+    id: ab_id
+    attributes:
+      label: Linked Azure Boards Epic / Feature
+      placeholder: "AB#1234 (Epic)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: in_scope_repos
+    attributes:
+      label: In-scope repos
+      placeholder: "- odoo\n- agent-platform\n- data-intelligence"
+    validations:
+      required: true
+
+  - type: textarea
+    id: in_scope_prs
+    attributes:
+      label: In-scope PRs / issues
+      placeholder: "- insightpulse-ai/agent-platform#123\n- insightpulse-ai/odoo#456"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: odoo_dependency
+    attributes:
+      label: Odoo dependency
+      options:
+        - "no"
+        - "yes — changes to Odoo modules / addons / data"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: data_dependency
+    attributes:
+      label: Data / semantic dependency
+      options:
+        - "no"
+        - "yes — Databricks / Fabric / Power BI changes"
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence_checklist
+    attributes:
+      label: Evidence checklist
+      description: Runtime / data / semantic / agent / governance / marketplace — see docs/evidence/PRODUCT_READINESS_CHECKLIST.md
+      placeholder: "- [ ] Runtime proof captured\n- [ ] Data pipeline green\n- [ ] Semantic model published\n- [ ] Agent eval scenarios pass\n- [ ] Governance compliance mapping generated\n- [ ] Marketplace listing assets complete"
+    validations:
+      required: true
+
+  - type: textarea
+    id: blocking_defects
+    attributes:
+      label: Blocking defects
+      placeholder: "List bug IDs blocking release. None → 'none'."
+    validations:
+      required: true
+
+  - type: input
+    id: owner
+    attributes:
+      label: Owner
+      placeholder: "@release-manager"
+    validations:
+      required: true
+
+  - type: input
+    id: target_date
+    attributes:
+      label: Target date
+      placeholder: "YYYY-MM-DD"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: publish_classification
+    attributes:
+      label: Publish classification
+      options:
+        - "publish:candidate"
+        - "publish:blocker"
+    validations:
+      required: true

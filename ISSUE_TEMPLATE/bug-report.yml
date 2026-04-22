@@ -1,0 +1,85 @@
+name: Bug Report
+description: Defect in code, pipeline, semantic output, UI, or integration
+title: "[BUG] "
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Defect summary
+      placeholder: "When X happens, Y is broken because Z"
+    validations:
+      required: true
+
+  - type: input
+    id: where
+    attributes:
+      label: Where detected
+      description: Repo + component + environment (dev / staging / prod)
+      placeholder: "agent-platform/apps/pulser-m365-agent/ on dev"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - "low"
+        - "medium"
+        - "high"
+        - "critical"
+    validations:
+      required: true
+
+  - type: input
+    id: ab_id
+    attributes:
+      label: Linked Azure Boards item (if governed work)
+      placeholder: "AB#1234"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: truth_boundary
+    attributes:
+      label: Affected truth boundary
+      options:
+        - label: Planning (Azure Boards)
+        - label: Operational actuals (Odoo)
+        - label: Engineering evidence (GitHub)
+        - label: Semantic / reporting (Fabric / Databricks)
+
+  - type: input
+    id: odoo_scope
+    attributes:
+      label: Affected Odoo scope (if any)
+      placeholder: "account.move in TBWA\\SMP entity"
+    validations:
+      required: false
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Expected vs actual
+      placeholder: "Expected: ...\nActual: ..."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: blocker
+    attributes:
+      label: Release / publish blocker?
+      options:
+        - "no"
+        - "yes"
+    validations:
+      required: true

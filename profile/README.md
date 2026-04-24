@@ -20,6 +20,14 @@
 3. **Azure-native only.** No Supabase. No n8n. No Vercel. No Cloudflare. No DigitalOcean. No Wix.
 4. **Evidence-backed claims.** Every capability claim ships with a verification artifact: Odoo test run, Playwright smoke, schema validation, CI workflow result, or runtime health check.
 
+## Canonical SDLC Doctrine
+
+Insightpulse-ai uses a **spec-driven, agent-assisted, human-gated SDLC**. Specs define intent, coding agents accelerate implementation, CI/CD validates every change, and human approval remains the final promotion gate for production-impacting changes.
+
+Reference: [`ADR-0009 — Agentic, Spec-Driven SDLC as Canonical Engineering Doctrine`](https://github.com/Insightpulse-ai/docs/blob/main/adrs/ADR-0009-agentic-sdlc-pattern.md)
+
+Adoption roadmap: [`AGENTIC_SDLC_ADOPTION_ROADMAP.md`](https://github.com/Insightpulse-ai/docs/blob/main/architecture/AGENTIC_SDLC_ADOPTION_ROADMAP.md)
+
 ## Contributing
 
 Read [`CONTRIBUTING.md`](https://github.com/Insightpulse-ai/.github/blob/main/CONTRIBUTING.md). Every new content repo ships with the bootstrap contract: working Quick Start, `make bootstrap` target, root `.env.example`, concise `CLAUDE.md` (≤ 200 lines).

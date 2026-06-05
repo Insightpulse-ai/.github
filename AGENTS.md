@@ -1,57 +1,132 @@
-# InsightPulseAI — Org-wide Agent Instructions
+# InsightPulseAI Organization Agent Policy
 
-Org-wide defaults for every `Insightpulse-ai` repository. A repo's own `AGENTS.md` /
-`CLAUDE.md` / `copilot-instructions.md` may narrow or override these for its path.
-Copilot-specific rules live alongside in [`copilot-instructions.md`](copilot-instructions.md).
+This repository is the canonical GitHub-native control surface for Insightpulse-ai
+organization-wide agent and delivery governance.
 
-## Workspace Control Plane Policy
+This file is intentionally stored in `Insightpulse-ai/.github` because the local aggregate
+folder `Insightpulse-ai/` is an editor workspace, not a real GitHub repository. Do not attempt
+to push workspace-root-only commits to a phantom `Insightpulse-ai/Insightpulse-ai` remote.
 
-The `Insightpulse-ai` multi-repo estate is organized as a **control plane + delivery units**:
+> **Canonical policy source, not automatic runtime inheritance.** A private `.github` repo does
+> not propagate most community-health defaults; GitHub Copilot reads repo custom instructions
+> from `.github/copilot-instructions.md` *inside the active repo* (or org settings); and Codex
+> discovers `AGENTS.md` from the active project root down. So this file is the durable policy
+> source — repos that need runtime behavior should carry their own thin repo-local `AGENTS.md`
+> that references this one.
 
-- The workspace **root** (the multi-root aggregate / cross-repo surface) owns cross-repo
-  strategy, exec plans, governance, architecture, templates, cross-repo specs/evidence, and
-  cross-repo routing/governance skills + the ownership matrix.
-- Each **repo is a self-contained delivery unit** owning its implementation, runtime, specs,
-  evidence, evals, skills, and contracts.
+## Scope
 
-Authoritative detail (in the `Insightpulse-ai/docs` repo):
-`governance/workspace-control-plane.md`, `governance/ownership-matrix.yaml`,
-`governance/root-folder-guardrails.yaml`.
+This policy applies to organization-level guidance, routing, and governance. The workspace root
+is treated as a control plane. Product/runtime implementation belongs in the owning repository.
 
-### Repo ownership
-- `business-apps` — Microsoft Business Apps / Power Platform / D365 F&O delivery
-- `agent-platform` — agent runtime, orchestration, tool/memory/eval contracts
-- `automations` — control-plane implementation: governed-delivery-system, scanners, validators,
-  policy-as-code, generators, Azure-native automation glue
-- `data-intelligence` — Fabric, Power BI, semantic models, lakehouse, data products
-- `design` — design tokens, brand, Fluent UI, design-system assets
-- `templates` — reusable scaffolds and starter templates
-- `infra` — Azure IaC, AVM modules, policy, landing-zone contracts
-- `marketplace-publishing` — Partner Center, AppSource packages, offer metadata, certification evidence
-- `docs` — cross-repo architecture, ADRs, governance, decision records
-- `odoo` — Odoo extension/localization/edge-workflow runtime (D365 F&O remains transactional SoR)
+## Authority boundaries
 
-### Hard rules
-- A repo cannot own another repo's product/runtime implementation.
-- Cross-repo moves happen via repo-local PRs — never by moving files across repo boundaries
-  from an aggregate root.
-- Do not auto-deprecate a folder that carries an active README/spec; reclassify it in
-  `ownership-matrix.yaml` first.
-- Root / cross-repo `.codex` skills = routers / governance / source-intake / evidence-review only.
+| Area | Owning repository |
+|---|---|
+| Org-wide GitHub standards, templates, reusable workflows | `.github` |
+| Enterprise custom Copilot agent profiles | `.github-private` |
+| Cross-repo strategy, architecture, governance, evidence rollups | `docs` |
+| Scanners, validators, generators, docs-to-deploy, policy-as-code, governed-delivery-system | `automations` |
+| Reusable scaffolds and starter templates | `templates` |
+| Microsoft Business Apps delivery: D365 F&O, Dataverse, Power Platform, Copilot | `business-apps` |
+| Agent runtime, orchestration, memory/tool contracts, eval contracts | `agent-platform` |
+| Fabric, Power BI, lakehouse, semantic models, analytics products | `data-intelligence` |
+| Azure IaC, landing zones, AVM/Bicep modules, policy | `infra` |
+| Partner Center, AppSource, Marketplace packaging, certification evidence | `marketplace-publishing` |
+| MCP gateway and non-native interoperability | `mcp-gateway` |
+| Design tokens, brand, design-system assets | `design` |
+| Odoo extension / localization / edge-workflow runtime | `odoo` |
 
-## Authority model (estate-wide)
-- Dynamics 365 Finance & Operations is the transactional system of record.
-- Dataverse / Power Platform is the app, solution, evidence, and agent integration surface.
-- Azure DevOps / GitHub are the planning, source, PR, and evidence authorities.
-- Microsoft public repositories and docs are reference/donor patterns only.
+> Note: the control-plane implementation repo is `automations` (plural). `automation` (singular)
+> is a reserved future-split alias; it does not exist today.
+
+## Workspace control-plane rule
+
+The root aggregate workspace is not a product repository.
+
+Root-level policy MAY describe: cross-repo strategy, executable plans, governance, architecture,
+evidence, templates, repo routing, ownership boundaries.
+
+Root-level policy MUST NOT become: product runtime code, deployable solution source,
+repo-specific implementation docs, repo-specific release evidence, repo-specific skills,
+repo-specific evals, repo-specific contracts.
+
+## One concept, one home
+
+- `docs` owns cross-repo strategy, governance, exec plans, architecture, and evidence.
+- `business-apps` owns Business Apps specs, D365 F&O / Power Platform solution source, and release evidence.
+- `agent-platform` owns agent runtime, orchestration, memory/tool contracts, and evals.
+- `automations` owns scanners, validators, policy-as-code, generators, docs-to-deploy, governed-delivery-system.
+- `templates` owns reusable scaffolds, not production baselines.
+- `marketplace-publishing` owns offer packages, Partner Center metadata, certification, and publish evidence.
+
+If a file does not clearly belong to one of those owners, place it under `docs/strategy/inbox/`
+with an owner-review note instead of creating a new root-level runtime lane.
+
+## AGENTS.md propagation rule
+
+This file is the canonical organization policy source. For actual Codex/agent execution inside a
+repository, each repo that needs runtime behavior should have its own repo-local `AGENTS.md` or
+generated policy include. Do not assume this file is automatically applied to every repo.
+
+Recommended follow-up:
+
+- Keep this file as the org source.
+- Add thin repo-local `AGENTS.md` files where execution occurs.
+- Link each repo-local file back to this file and to `docs/governance/ownership-matrix.yaml`.
+- Keep implementation-specific agent instructions in the owning repo.
+
+## GitHub Copilot instruction rule
+
+Do not treat this file as a replacement for GitHub Copilot repository custom instructions. Use:
+
+- `.github/copilot-instructions.md` for repository-wide Copilot instructions.
+- `.github/instructions/*.instructions.md` for path-scoped Copilot instructions.
+- Organization Copilot custom instructions in GitHub org settings when org-level Copilot behavior must be enforced.
+- `.github-private/agents/*.agent.md` for enterprise custom Copilot agents.
+
+## Custom-agent boundary
+
+Enterprise custom Copilot agent profiles live in `Insightpulse-ai/.github-private/agents/*.agent.md`.
+Do not define the following in org-wide instructions or agent profiles without a separately
+approved governance change: MCP servers; secrets; production deployment behavior; Partner Center
+publish behavior; billing/payout/private-offer mutation; LCS asset upload or deploy; autonomous
+ERP mutation; D365 F&O period-close state change; D365 F&O tax-setup change.
+
+## Delivery authority
+
+GitHub is the authority for: source, pull requests, code review, branch protection, reusable
+workflows, repo-local automation, agent governance.
+
+Azure DevOps is the formal delivery authority for: Epic → Feature → PBI/Bug → Task hierarchy;
+governed release pipelines; Azure Test Plans / UAT evidence; D365 F&O X++ build/package/LCS
+release evidence; production validation evidence.
+
+Partner Center is the authority for: Marketplace offer setup; pricing/plans; billing/payout
+operations; private offers; certification/submission operations.
+
+## Release and mutation gates
+
+Agents may draft, review, scan, summarize, and propose pull requests.
+
+Agents must NOT directly: deploy to production; import managed solutions into production; publish
+Marketplace offers; change pricing/billing/payouts/private-offer terms; upload or deploy D365 F&O
+LCS assets; mutate ERP business data; close Azure Boards items without child-rollup evidence.
+
+All mutation-capable operations require explicit approval, audit trail, and release evidence.
 
 ## ISV delivery doctrine (thin overlay)
-- Ship the **smallest owned managed solution** that wraps native Microsoft capabilities and
-  donor templates. Do not publish a broad product suite first.
-- D365 F&O stays the SoR; Dataverse stores workflow/config/evidence only; Power Automate gates
-  write-like actions; ERP writes are approval-gated. No X++ extension in a first release.
 
-## Non-negotiables
-- Secrets live in Key Vault / GitHub Actions secrets / env — never hardcoded or logged.
-- OAuth/OIDC-first; managed identity / federated credentials before static secrets.
-- No Default Solution delivery; no ungoverned Dataverse/D365 F&O mutation.
+Ship the smallest owned managed solution that wraps native Microsoft capabilities and donor
+templates. Do not publish a broad product suite first. D365 F&O stays the SoR; Dataverse stores
+workflow/config/evidence only; Power Automate gates write-like actions; no X++ extension in a
+first release.
+
+## Source links
+
+- Cross-repo governance map: `docs/governance/ownership-matrix.yaml`
+- Control-plane policy + staged migration: `docs/governance/workspace-control-plane.md`
+- Root-folder guardrails: `docs/governance/root-folder-guardrails.yaml`
+- Enterprise custom agents: `.github-private/agents/`
+- Business Apps authority: `business-apps/`
+- Control-plane implementation: `automations/`

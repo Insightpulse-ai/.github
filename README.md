@@ -2,6 +2,15 @@
 
 This repo holds org-wide GitHub metadata for the [Insightpulse-ai](https://github.com/Insightpulse-ai) organization.
 
+## Agent policy
+
+[`AGENTS.md`](AGENTS.md) is the canonical org-level agent and workspace-control-plane policy. It
+resolves the local aggregate-workspace blocker by housing durable policy in the real, pushable
+`Insightpulse-ai/.github` repo (the local `Insightpulse-ai/` folder is an editor workspace, not a
+repo). It is a **policy source, not automatic runtime inheritance** — repos that need runtime
+agent behavior should carry a thin repo-local `AGENTS.md` that references this one. Detailed
+cross-repo governance lives in the `Insightpulse-ai/docs` repo under `governance/`.
+
 ## What lives here
 
 | Path | Purpose |

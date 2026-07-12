@@ -20,6 +20,7 @@ cross-repo governance lives in the `Insightpulse-ai/docs` repo under `governance
 | `.github/pull_request_template.md` | Default PR template inherited by repos without their own |
 | `.github/ISSUE_TEMPLATE/` | Default issue forms inherited by repos without their own |
 | `.github/workflows/` | This repo's own CI + reusable workflows callable from sibling repos |
+| `agents/` | Org-scoped Copilot agent profiles adapted from reviewed upstream patterns |
 | `CONTRIBUTING.md` | Org-wide contribution rules (branch, commit, bootstrap contract) |
 
 ## How GitHub uses this repo

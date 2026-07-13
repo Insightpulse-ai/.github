@@ -31,6 +31,9 @@ on:
         type: number
         default: 200
 
+permissions:
+  contents: read
+
 jobs:
   required-files:
     runs-on: ubuntu-latest

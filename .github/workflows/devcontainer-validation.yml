@@ -1,0 +1,47 @@
+name: Reusable Dev Container validation
+
+on:
+  workflow_call:
+    inputs:
+      config:
+        description: Path to the repository Dev Container configuration
+        required: false
+        type: string
+        default: .devcontainer/devcontainer.json
+  workflow_dispatch:
+    inputs:
+      config:
+        description: Path to the repository Dev Container configuration
+        required: true
+        type: string
+        default: .devcontainer/devcontainer.json
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      DEVCONTAINER_CONFIG: ${{ inputs.config }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Validate configuration and lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          lock="$(dirname "${DEVCONTAINER_CONFIG}")/devcontainer-lock.json"
+          jq -e . "${DEVCONTAINER_CONFIG}" >/dev/null
+          test -f "${lock}"
+          npx --yes @devcontainers/cli@0.87.0 upgrade \
+            --workspace-folder . \
+            --config "${DEVCONTAINER_CONFIG}"
+          git diff --exit-code -- "${lock}"
+
+      - name: Build Dev Container
+        uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3
+        with:
+          configFile: ${{ inputs.config }}
+          push: never

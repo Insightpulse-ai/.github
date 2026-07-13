@@ -7,7 +7,8 @@ Executive verdict: **NO-GO**
 This directory is the canonical, read-only-first baseline for the twenty accessible,
 non-archived source repositories in `Insightpulse-ai`. The inventory was collected
 from the GitHub API before remediation branches changed repository content or
-settings. Findings are tracked in [`findings.yaml`](findings.yaml).
+settings. Findings are tracked in [`findings.yaml`](findings.yaml), with Azure
+Boards evidence in [`boards-rollup.md`](boards-rollup.md).
 
 ## Repository health matrix
 

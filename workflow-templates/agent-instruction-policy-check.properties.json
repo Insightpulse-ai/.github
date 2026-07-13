@@ -1,0 +1,5 @@
+{
+  "name": "Agent instruction policy check",
+  "description": "Validate repository agent instructions and hard-stop policy files.",
+  "iconName": "octicon shield-check"
+}

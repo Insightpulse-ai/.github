@@ -1,0 +1,101 @@
+name: power-platform-ipai-ph-bir-demo-ci
+
+on:
+  pull_request:
+    paths:
+      - "solutions/ipai_ph_bir_demo/**"
+      - ".github/workflows/power-platform-ipai-ph-bir-demo-ci.yml"
+      - ".github/workflows/power-platform-ipai-ph-bir-demo-cd.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "solutions/ipai_ph_bir_demo/**"
+      - ".github/workflows/power-platform-ipai-ph-bir-demo-ci.yml"
+      - ".github/workflows/power-platform-ipai-ph-bir-demo-cd.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SOLUTION_NAME: ipai_ph_bir_demo
+  SOLUTION_FOLDER: solutions/ipai_ph_bir_demo
+  ARTIFACT_DIR: artifacts/power-platform/ipai_ph_bir_demo
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Setup Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install Power Platform CLI
+        run: dotnet tool install --global Microsoft.PowerApps.CLI.Tool
+
+      - name: Add .NET tools to PATH
+        run: echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Validate solution source and deployment settings
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          solution_root = Path("solutions/ipai_ph_bir_demo")
+          if not (solution_root / "Other" / "Solution.xml").exists():
+              raise SystemExit("Missing Other/Solution.xml")
+
+          xml_files = sorted(solution_root.rglob("*.xml"))
+          if not xml_files:
+              raise SystemExit("No XML files found in the solution source")
+
+          for xml_file in xml_files:
+              ET.parse(xml_file)
+
+          for settings_name in ("test", "uat", "prod"):
+              settings_path = solution_root / "deploy" / f"{settings_name}.settings.json"
+              with settings_path.open("r", encoding="utf-8") as handle:
+                  payload = json.load(handle)
+              if sorted(payload.keys()) != ["ConnectionReferences", "EnvironmentVariables"]:
+                  raise SystemExit(f"Unexpected settings shape in {settings_path}")
+              if not isinstance(payload["EnvironmentVariables"], list):
+                  raise SystemExit(f"EnvironmentVariables must be a list in {settings_path}")
+              if not isinstance(payload["ConnectionReferences"], list):
+                  raise SystemExit(f"ConnectionReferences must be a list in {settings_path}")
+          PY
+
+      - name: Generate fresh deployment settings snapshot
+        run: |
+          mkdir -p "$ARTIFACT_DIR"
+          pac solution create-settings \
+            --solution-folder "$SOLUTION_FOLDER" \
+            --settings-file "$ARTIFACT_DIR/generated.settings.json"
+
+      - name: Pack unmanaged solution artifact
+        run: |
+          mkdir -p "$ARTIFACT_DIR"
+          pac solution pack \
+            --folder "$SOLUTION_FOLDER" \
+            --zipfile "$ARTIFACT_DIR/${SOLUTION_NAME}_unmanaged.zip" \
+            --packagetype Unmanaged
+
+      - name: Upload Power Platform artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ipai-ph-bir-demo-solution-artifacts
+          path: |
+            artifacts/power-platform/ipai_ph_bir_demo/
+            solutions/ipai_ph_bir_demo/deploy/

@@ -1,0 +1,55 @@
+name: Agent Instruction Policy Check
+
+on:
+  pull_request:
+    paths:
+      - "standards/agents/**"
+      - ".github/workflows/agent-instruction-policy-check.yml"
+      - "AGENTS.md"
+      - ".github/agents/**"
+      - ".github/copilot-instructions.md"
+      - ".github/instructions/**"
+      - ".github/skills/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-agent-instructions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Validate organization instruction files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          required=(
+            "AGENTS.md"
+            ".github/copilot-instructions.md"
+            "standards/agents/AGENTS.base.md"
+            "standards/agents/copilot-instructions.base.md"
+            "standards/agents/repo-agent-policy.schema.json"
+          )
+
+          for file in "${required[@]}"; do
+            test -s "$file" || { echo "Missing or empty: $file"; exit 1; }
+          done
+
+          python3 -m json.tool standards/agents/repo-agent-policy.schema.json >/tmp/repo-agent-policy.schema.normalized.json
+
+          machine_path_pattern="$(printf '/%s/' Users)"
+          if grep -R --line-number --fixed-strings "$machine_path_pattern" \
+            AGENTS.md .github/copilot-instructions.md .github/agents \
+            .github/instructions .github/skills standards/agents 2>/dev/null; then
+            echo "Machine-specific absolute path found"
+            exit 1
+          fi
+
+          if grep -R --line-number -E 'tools:[[:space:]]*\\[[[:space:]]*"\\*"' \
+            AGENTS.md .github/copilot-instructions.md standards/agents .github; then
+            echo "Broad wildcard tool access is not allowed in agent policy"
+            exit 1
+          fi

@@ -1,0 +1,5 @@
+{
+  "name": "Pulser Planner and Odoo sync",
+  "description": "Test and run governed non-production Microsoft Planner to Odoo synchronization.",
+  "iconName": "octicon sync"
+}

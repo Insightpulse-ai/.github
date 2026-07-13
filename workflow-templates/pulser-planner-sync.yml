@@ -1,0 +1,119 @@
+name: Pulser Planner ↔ Odoo Sync
+
+on:
+  schedule:
+    # Every 5 minutes from 09:00 through 17:55 PHT, Monday-Friday (UTC+8).
+    - cron: '*/5 1-9 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to sync'
+        required: true
+        type: choice
+        options: [dev, staging]
+        default: dev
+      plan_id:
+        description: 'Microsoft Planner plan ID'
+        required: true
+      odoo_project_id:
+        description: 'Odoo project.task project_id'
+        required: true
+        type: number
+
+# Production synchronization remains under the owning release authority.
+
+permissions:
+  id-token: write       # OIDC federated credential to Azure
+  contents: read
+
+jobs:
+  sync:
+    name: Sync ${{ inputs.environment || 'dev' }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'dev' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Login to Azure (OIDC federated)
+        uses: azure/login@532459ea530d8321f2fb9bb10d1e0bcf23869a43 # v3.0.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install PowerShell modules
+        shell: pwsh
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module Microsoft.Graph -Scope CurrentUser -RequiredVersion 2.16.0 -Force
+          Install-Module Az.Storage -Scope CurrentUser -Force
+          Install-Module Pester -Scope CurrentUser -RequiredVersion 5.5.0 -Force
+
+      - name: Run Pester tests
+        shell: pwsh
+        run: |
+          $config = New-PesterConfiguration
+          $config.Run.Path = './scripts/automation/planner-odoo-sync/tests'
+          $config.Output.Verbosity = 'Detailed'
+          $config.Run.Throw = $true
+          $config.TestResult.Enabled = $true
+          $config.TestResult.OutputPath = './test-results.xml'
+          Invoke-Pester -Configuration $config
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: pester-results-${{ inputs.environment || 'dev' }}
+          path: ./test-results.xml
+          retention-days: 30
+
+      - name: Run sync (dry-run on schedule, real on dispatch)
+        shell: pwsh
+        env:
+          SYNC_ENVIRONMENT: ${{ inputs.environment || 'dev' }}
+          SYNC_PLAN_ID: ${{ inputs.plan_id || vars.DEFAULT_PLAN_ID }}
+          SYNC_ODOO_PROJECT_ID: ${{ inputs.odoo_project_id || vars.DEFAULT_ODOO_PROJECT_ID }}
+          STORAGE_ACCOUNT: ${{ vars.STORAGE_ACCOUNT }}
+          ODOO_BASE_URL: ${{ vars.ODOO_BASE_URL }}
+          ODOO_DB_NAME: ${{ vars.ODOO_DB_NAME }}
+          ODOO_USER_ID: ${{ vars.ODOO_USER_ID }}
+          ODOO_API_TOKEN: ${{ secrets.ODOO_API_TOKEN }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+        run: |
+          $syncParams = @{
+            PlanId = $env:SYNC_PLAN_ID
+            OdooProjectId = [int]$env:SYNC_ODOO_PROJECT_ID
+            Environment = $env:SYNC_ENVIRONMENT
+            InformationAction = 'Continue'
+          }
+          if ('${{ github.event_name }}' -eq 'schedule' -and $env:SYNC_ENVIRONMENT -ne 'production') {
+            $syncParams.WhatIf = $true
+          }
+
+          & ./scripts/automation/planner-odoo-sync/Sync-Planner-Odoo.ps1 @syncParams
+
+      - name: Upload sync state evidence
+        if: always()
+        shell: pwsh
+        env:
+          STORAGE_ACCOUNT: ${{ vars.STORAGE_ACCOUNT }}
+        run: |
+          $evidenceDir = "./docs/evidence/$(Get-Date -Format 'yyyyMMdd')/planner-odoo-sync"
+          New-Item -ItemType Directory -Force -Path $evidenceDir | Out-Null
+          # State blob copy for audit
+          Get-AzStorageBlob -Container pulser-sync-state -Context (New-AzStorageContext -StorageAccountName $env:STORAGE_ACCOUNT -UseConnectedAccount) `
+            | ForEach-Object {
+                $localPath = Join-Path $evidenceDir "$($_.Name)-$(Get-Date -Format 'HHmm').json"
+                Get-AzStorageBlobContent -Container pulser-sync-state -Blob $_.Name -Context $_.Context -Destination $localPath -Force | Out-Null
+              }
+        continue-on-error: true
+
+      - name: Notify on failure
+        if: failure()
+        run: |
+          echo "::warning::Pulser Planner ↔ Odoo sync failed for environment ${{ inputs.environment || 'dev' }}"
+          # Optional: post adaptive card to Teams via webhook (production only)

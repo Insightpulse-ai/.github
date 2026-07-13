@@ -1,26 +1,55 @@
-## Summary
+## Purpose
 
-<!-- 1-3 lines: what changed and why -->
+<!-- What this PR changes. 1–3 sentences. -->
 
-## Changes
+## Linked Boards item
 
-- <!-- path: one-line intent -->
+AB#<!-- required for governed work -->
+
+## Linked Odoo scope
+
+- module / model / process / project / milestone:
+
+## Engineering scope
+
+- repo / package / app / path:
+
+## Truth-boundary impact
+
+- planning:
+- operational actuals:
+- engineering evidence:
+- semantic / reporting:
+
+## Tests / evals / checks
+
+- [ ] unit / integration checks run
+- [ ] docs updated where needed
+- [ ] semantic / data contract impact reviewed
+- [ ] rollout impact reviewed
+
+## Rollout impact
+
+- [ ] none
+- [ ] runtime
+- [ ] data / semantic
+- [ ] packaging / marketplace
+- [ ] release / go-live
 
 ## Evidence
 
-<!-- Required for deploy, migration, schema change, or config change. -->
-<!-- Omit this section if not applicable. -->
+- screenshots:
+- logs:
+- dashboards / reports:
+- docs updated:
 
-- command: `...`
-  result: PASS|FAIL
-  saved_to: `docs/evidence/<stamp>/<task>/...` (or N/A)
+## Publish / release impact
 
-## Checklist
+- [ ] no
+- [ ] yes, linked milestone / release:
 
-- [ ] Follows [CONTRIBUTING.md](https://github.com/Insightpulse-ai/.github/blob/main/CONTRIBUTING.md) (branch + commit convention)
-- [ ] No secrets or credentials in the diff
-- [ ] No deprecated stacks introduced (Supabase, n8n, Vercel, Cloudflare, DigitalOcean, Mailgun, Wix, Mattermost)
-- [ ] No forks of upstream Microsoft, OCA, or Databricks baselines (pin + thin delta only)
-- [ ] If this is a new content repo: bootstrap contract satisfied (README Quick Start, `Makefile bootstrap`, root `.env.example`, `CONTRIBUTING.md`, `CLAUDE.md` ≤ 200 lines)
-- [ ] If this touches UI: screenshots attached
-- [ ] If this adds a dependency: upstream source + license verified
+<!-- Canonical truth doctrine:
+     Azure Boards owns the plan • Odoo owns operational + financial actuals
+     GitHub owns engineering evidence • Semantic layer joins them
+     Spec: docs/governance/GITHUB_TEMPLATE_SYSTEM.md
+-->

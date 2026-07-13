@@ -1,0 +1,48 @@
+name: odoo-main
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'odoo/**'
+      - 'scripts/odoo/**'
+      - 'scripts/azure/**'
+      - '.github/workflows/odoo-main.yml'
+      - 'docs/architecture/ODOO_ENVIRONMENT_MODEL.md'
+      - 'docs/evidence/deployments/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  main-rollout-plan:
+    name: Mainline rollout plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed Odoo modules
+        run: |
+          chmod +x scripts/odoo/module-detect.sh
+          scripts/odoo/module-detect.sh \
+            --base-ref "origin/main~1" \
+            --head-sha "${{ github.sha }}" \
+            --output .main-module-delta.txt
+
+      - name: Generate main deployment contract
+        run: |
+          chmod +x scripts/odoo/preview-up.sh
+          scripts/odoo/preview-up.sh \
+            --mode main-plan \
+            --source-sha "${{ github.sha }}" \
+            --environment staging \
+            --evidence-dir main-rollout-evidence
+
+      - name: Upload rollout evidence
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: odoo-main-rollout-${{ github.run_number }}
+          path: main-rollout-evidence/

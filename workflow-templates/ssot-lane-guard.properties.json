@@ -1,0 +1,5 @@
+{
+  "name": "AIR SSOT lane guard",
+  "description": "Block canonical AIR SSOT duplication outside the platform repository.",
+  "iconName": "octicon shield-lock"
+}

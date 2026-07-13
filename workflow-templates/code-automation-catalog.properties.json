@@ -1,0 +1,5 @@
+{
+  "name": "Code automation catalog",
+  "description": "Validate the governed code-automation catalog and its SSOT artifacts.",
+  "iconName": "octicon workflow"
+}

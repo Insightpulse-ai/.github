@@ -192,6 +192,17 @@ def validate_action_references() -> tuple[int, list[str]]:
     return count, errors
 
 
+def validate_active_workflows() -> tuple[int, list[str]]:
+    workflow_dir = ROOT / ".github" / "workflows"
+    paths = sorted(workflow_dir.glob("*.yml")) + sorted(workflow_dir.glob("*.yaml"))
+    errors: list[str] = []
+    for path in paths:
+        content = path.read_text(encoding="utf-8")
+        if not re.search(r"^permissions:\s*$", content, flags=re.MULTILINE):
+            errors.append(f"{relative(path)}: active workflow must declare top-level permissions")
+    return len(paths), errors
+
+
 def validate_community_templates() -> tuple[int, list[str]]:
     template_dir = ROOT / ".github" / "ISSUE_TEMPLATE"
     forms = sorted(path for path in template_dir.glob("*.yml") if path.name != "config.yml")
@@ -274,6 +285,7 @@ def main() -> int:
         ("prompts", validate_prompts),
         ("workflow_templates", validate_workflow_templates),
         ("action_references", validate_action_references),
+        ("active_workflows", validate_active_workflows),
         ("issue_forms", validate_community_templates),
         ("json_files", validate_json),
     ):

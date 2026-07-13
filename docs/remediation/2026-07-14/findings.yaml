@@ -1,0 +1,505 @@
+schema_version: 1
+baseline_date: "2026-07-14"
+organization: Insightpulse-ai
+verdict: no_go
+findings:
+  - id: BA-CICD-001
+    repository: business-apps
+    path: .github/workflows/d365fo-procurement-deploy.yml
+    severity: P0
+    category: release_governance
+    evidence: Pushes to main can reach a production import bound to nonexistent environment power-platform-prod instead of protected environment production.
+    root_cause: Production promotion and environment identity are encoded in a push workflow rather than the approval authority.
+    impact: A production write job does not inherit the documented reviewer gate.
+    confidence: high
+    proposed_fix: Remove production import from push execution and bind separately approved promotion to environment production.
+    required_approval: Business Apps release owner and environment owner
+    verification: Compile workflow; read back environments; prove a non-production dispatch cannot start production without approval.
+    status: blocked_approval
+    references: []
+  - id: API-GOV-001
+    repository: api-samples
+    path: postman/Pulser-ERP-MCP.postman_collection.json
+    severity: P0
+    category: architecture_governance
+    evidence: Samples described as read-only invoke pulser.erp.bir.request.draft and describe creation of ipai.bir.pulser.request.
+    root_cause: A write-capable tool was grouped under the unauthenticated read-only contract.
+    impact: Consumers can mistake record creation for a safe read operation without an approval envelope.
+    confidence: high
+    proposed_fix: Remove the write operation from read-only samples or move it to an authenticated approval-gated contract.
+    required_approval: MCP and Odoo authority owners
+    verification: Schema assertion rejects write tools in read-only collection; curl smoke contains GET/read-only calls only.
+    status: open
+    references: []
+  - id: BA-SEC-002
+    repository: business-apps
+    path: evidence/ppac/dynamics365-apps/20260513T0638Z-ipai-d365fno-baseline-pp-cascade-collapse.yaml:26
+    severity: P1
+    category: security
+    evidence: GitHub secret-scanning alert 1 is open for an OpenVSX access token on the current main blob; validity is unknown and the value was not accessed.
+    root_cause: Sensitive evidence content was committed without effective pre-commit prevention.
+    impact: Potential credential exposure until security-owner triage proves invalidity or revokes it.
+    confidence: high
+    proposed_fix: Revoke or validate the token, remove it from current content, then approve any history remediation separately.
+    required_approval: Security owner; credential rotation and history rewrite approval
+    verification: Alert readback closed with revocation evidence and secret scan of the focused diff/history scope.
+    status: blocked_approval
+    references:
+      - https://github.com/Insightpulse-ai/business-apps/security/secret-scanning/1
+  - id: BA-SUP-003
+    repository: business-apps
+    path: multiple lockfiles
+    severity: P1
+    category: supply_chain
+    evidence: Twelve open Dependabot alerts include high-severity vite, Playwright, and cryptography advisories.
+    root_cause: Dependency update cadence has not closed current advisories across multiple app surfaces.
+    impact: Known vulnerable dependencies remain on main.
+    confidence: high
+    proposed_fix: Update each supported surface independently, respecting restricted Code Apps and their lockfile authority.
+    required_approval: Repository owner for restricted Code App scope or breaking upgrades
+    verification: Dependabot alert readback plus applicable build, test, lint, and lockfile-only diff checks.
+    status: open
+    references: []
+  - id: BA-CICD-004
+    repository: business-apps
+    path: .github/workflows/auto-address-bot-reviews.yml
+    severity: P1
+    category: actions_security
+    evidence: A write-capable workflow authorizes automation with substring matches for actor names containing codex or opilot and permits edit, shell, and push behavior.
+    root_cause: Actor authorization is heuristic instead of an exact governed allowlist or trusted app identity.
+    impact: A similarly named account could obtain repository write automation.
+    confidence: high
+    proposed_fix: Replace substring authorization with exact immutable identities and least-privilege job permissions.
+    required_approval: Repository security owner
+    verification: Negative authorization tests for lookalike names and actionlint/workflow policy validation.
+    status: open
+    references: []
+  - id: ODOO-CI-001
+    repository: odoo
+    path: addons/ipai/ipai_agency_proposal/README_REUSE_JUSTIFICATION.md
+    severity: P1
+    category: code_correctness
+    evidence: Main Actions run 25895086504 fails because the required reuse-justification file is missing; Docker build is skipped.
+    root_cause: The addon policy requires evidence absent from the source tree.
+    impact: Main cannot produce a validated container artifact.
+    confidence: high
+    proposed_fix: Add evidence-backed reuse justification or remove the noncompliant addon.
+    required_approval: Odoo module owner for the reuse assertion
+    verification: Re-run the exact policy check and full repository CI.
+    status: blocked_approval
+    references: []
+  - id: ODOO-DEP-002
+    repository: odoo
+    path: deployment workflow and OCA catalog
+    severity: P1
+    category: release_engineering
+    evidence: Staging run 25895203510 references Git-unknown addon paths including ai, crm, sale-workflow, sale-financial, and marketing, so deployment steps are skipped.
+    root_cause: Deployment inputs drifted from the versioned OCA source catalog.
+    impact: Staging deployment cannot assemble the declared runtime.
+    confidence: high
+    proposed_fix: Reconcile deployment paths with pinned repositories and validate every declared addon path before deployment.
+    required_approval: Odoo release owner
+    verification: Catalog/path validator and a non-production build from pinned sources.
+    status: open
+    references: []
+  - id: ODOO-GOV-003
+    repository: odoo
+    path: repository and odoo-production environment settings
+    severity: P1
+    category: release_governance
+    evidence: Main requires neither checks nor reviews; odoo-production has no required reviewer despite documented production gating.
+    root_cause: Documented gates are not encoded in GitHub controls.
+    impact: Unvalidated code or deployment jobs can progress without the intended approval.
+    confidence: high
+    proposed_fix: Define required checks/reviews and production reviewers after owner approval.
+    required_approval: Organization and Odoo release owners
+    verification: Settings API readback and a synthetic PR/deployment gate test.
+    status: blocked_approval
+    references: []
+  - id: ODOO-SEC-004
+    repository: odoo
+    path: addons/ipai/ipai_appointment_public/controllers/main.py
+    severity: P1
+    category: application_security
+    evidence: A public POST uses sudo to create res.partner and resource.booking records; issue 121 requires rate limiting and CAPTCHA, neither implemented.
+    root_cause: Public acquisition flow writes privileged records without abuse controls.
+    impact: Automated abuse can create contacts/bookings and consume resources.
+    confidence: high
+    proposed_fix: Add tested rate limiting, anti-automation validation, input validation, and auditable approval boundaries.
+    required_approval: Odoo security/product owner
+    verification: Negative controller tests, rate-limit assertions, CSRF/anti-automation tests, and issue acceptance evidence.
+    status: blocked_approval
+    references:
+      - https://github.com/Insightpulse-ai/odoo/issues/121
+  - id: MKT-CI-001
+    repository: marketplace-publishing
+    path: agents/package.json
+    severity: P1
+    category: code_correctness
+    evidence: No native CI or npm lockfile; package scripts target nonexistent agents/src and invoke undeclared Jest.
+    root_cause: Package scaffolding was committed without a buildable implementation or deterministic dependency graph.
+    impact: Main status can appear successful without compiling or testing either package.
+    confidence: high
+    proposed_fix: Align scripts with actual source, add lockfiles, and add repository-native compile/test validation.
+    required_approval: Marketplace package owner for intended package surface
+    verification: npm ci, compile, tests with assertions, and workflow run on a PR.
+    status: blocked_approval
+    references: []
+  - id: AUTO-GOV-001
+    repository: automations
+    path: .github/workflows/alm-power-platform.yml
+    severity: P1
+    category: release_governance
+    evidence: Workflow accepts a free-form import URL, force-overwrites and publishes changes without a GitHub environment/reviewer gate.
+    root_cause: Deployment target and approval control are supplied as unconstrained workflow input.
+    impact: A credentialed dispatch could write to an unintended Dataverse environment.
+    confidence: high
+    proposed_fix: Replace URL input with an allowlisted environment choice and bind write jobs to protected environments.
+    required_approval: Power Platform and environment owners
+    verification: Workflow policy tests reject arbitrary URLs and settings readback proves reviewer gating.
+    status: blocked_approval
+    references: []
+  - id: AUTO-CI-002
+    repository: automations
+    path: .github/workflows/call-standards.yml
+    severity: P1
+    category: ci
+    evidence: Main run 29191066579 failed before creating a job; GitHub exposes no compiler diagnostic.
+    root_cause: Reusable-workflow invocation or workflow compilation is invalid or unavailable.
+    impact: Organization standards are not reproducibly validated.
+    confidence: medium
+    proposed_fix: Reproduce with actionlint and GitHub workflow parsing, then make the smallest invocation correction.
+    required_approval: none for deterministic workflow syntax fix
+    verification: actionlint and successful PR check run.
+    status: open
+    references: []
+  - id: API-READY-002
+    repository: api-samples
+    path: README.md and scripts/curl_smoke.sh
+    severity: P1
+    category: product_readiness
+    evidence: Documented custom-domain health, readiness, and tools endpoints reset connections; the documented Azure Container Apps host returns 404 for healthz and readyz.
+    root_cause: Published examples drifted from the active endpoint/routing contract.
+    impact: Consumers cannot verify or use the advertised API surface.
+    confidence: high
+    proposed_fix: Mark live calls unavailable unless a runtime owner supplies a current read-only endpoint; add contract checks.
+    required_approval: Runtime owner to assert a replacement endpoint
+    verification: Read-only smoke test with status and schema assertions.
+    status: blocked_external
+    references: []
+  - id: MCP-SEC-001
+    repository: mcp-gateway
+    path: .github/workflows/pulser-planner-sync.yml
+    severity: P1
+    category: actions_security
+    evidence: User-controlled plan input is interpolated into PowerShell Invoke-Expression and production dry_run can be disabled; the production environment has no reviewer.
+    root_cause: Structured arguments are assembled as executable shell text and production gating is not encoded.
+    impact: A dispatch can inject commands or execute write-capable synchronization without approval.
+    confidence: high
+    proposed_fix: Pass typed arguments without Invoke-Expression; separately require an approved production environment before writes.
+    required_approval: None for injection fix; organization/release owner for environment policy
+    verification: Injection regression test, PowerShell syntax validation, dry-run test, and environment API readback.
+    status: open
+    references: []
+  - id: MCP-OIDC-002
+    repository: mcp-gateway
+    path: scheduled planner sync workflow
+    severity: P1
+    category: identity
+    evidence: Scheduled OIDC runs continually fail because the federated subject does not match the workflow/ref identity.
+    root_cause: Azure federation and GitHub workflow subject are inconsistent.
+    impact: Required scheduled synchronization never authenticates.
+    confidence: high
+    proposed_fix: Keep workflow identity explicit and request a matching least-privilege federation update.
+    required_approval: Azure identity owner
+    verification: Azure federated-credential readback and successful dry-run OIDC job.
+    status: blocked_approval
+    references: []
+  - id: WEB-REL-001
+    repository: web
+    path: .github/workflows/auto-merge-green-prs.yml
+    severity: P1
+    category: release_governance
+    evidence: A pull_request_target workflow can merge same-repository PRs and dispatch a production workflow directly from GitHub; w9studio-production is unprotected.
+    root_cause: Merge and production promotion authority are coupled to GitHub workflow logic instead of Azure DevOps approvals.
+    impact: Production deployment can bypass the canonical release authority and reviewer gate.
+    confidence: high
+    proposed_fix: Remove production dispatch from auto-merge and route promotion through approved Azure DevOps release evidence.
+    required_approval: Web and Azure DevOps release owners
+    verification: Workflow policy test, environment readback, and proof that merge does not dispatch production.
+    status: blocked_approval
+    references: []
+  - id: PRISMA-BUILD-001
+    repository: prismaconsulting
+    path: application source import graph
+    severity: P1
+    category: code_correctness
+    evidence: Default-branch Docker build fails because PrismaAssistant is imported from a nonexistent path while PulserAssistant.tsx exists.
+    root_cause: Component rename and imports drifted.
+    impact: Main cannot produce a web artifact.
+    confidence: high
+    proposed_fix: Reconcile the import/export with the intended component using a focused source change.
+    required_approval: none for deterministic import fix
+    verification: npm ci, typecheck, tests, production build, and Docker build in PR CI.
+    status: open
+    references: []
+  - id: PRISMA-SEC-002
+    repository: prismaconsulting
+    path: azure-pipelines.yml and Dockerfile
+    severity: P1
+    category: security_architecture
+    evidence: VITE_AZURE_API_KEY is passed as a Docker build argument and browser code directly calls Azure OpenAI with the api-key header.
+    root_cause: A server credential was designed into the client build instead of a governed backend boundary.
+    impact: Built public assets can disclose a credential and allow ungoverned model calls.
+    confidence: high
+    proposed_fix: Remove browser credential handling and route calls through an authenticated, rate-limited server boundary.
+    required_approval: Application and Azure security owners for backend/runtime migration and credential rotation
+    verification: Built-asset secret scan, browser network contract test, backend auth/rate-limit tests, and credential rotation evidence.
+    status: blocked_approval
+    references: []
+  - id: AGENT-CI-001
+    repository: agent-platform
+    path: agent contracts
+    severity: P1
+    category: governance_validation
+    evidence: Current conformance job reports 16 of 17 agent contracts missing capability_classification.
+    root_cause: Required contract schema evolved without migrating existing agents.
+    impact: Main fails governance conformance and agent write capabilities cannot be classified consistently.
+    confidence: high
+    proposed_fix: Classify each contract from evidence and validate against the canonical schema.
+    required_approval: Agent governance owner for classifications
+    verification: Exact conformance job and contract-schema tests.
+    status: blocked_approval
+    references: []
+  - id: DATA-CI-001
+    repository: data-intelligence
+    path: Fabric ensure workflow
+    severity: P1
+    category: ci_identity
+    evidence: Current default-branch job 85328669965 fails azure/login because client-id and tenant-id inputs are empty.
+    root_cause: Required workload identity configuration is absent or not supplied to the workflow.
+    impact: Fabric validation/ensure automation cannot authenticate.
+    confidence: high
+    proposed_fix: Add preflight assertions and request least-privilege federated identity configuration; do not add secrets.
+    required_approval: Azure identity owner
+    verification: Settings/identity readback and non-mutating OIDC validation.
+    status: blocked_approval
+    references: []
+  - id: INFRA-CI-001
+    repository: infra
+    path: deployment and link-validation workflows
+    severity: P1
+    category: ci
+    evidence: Deployment job 76106301463 lacks client/tenant identity; link job 76106220043 reports missing scripts/docs and dead links.
+    root_cause: Workflow prerequisites and documented paths drifted from the repository.
+    impact: Main infrastructure validation and deployment evidence are incomplete.
+    confidence: high
+    proposed_fix: Repair repository-owned paths/links; request OIDC configuration separately.
+    required_approval: Azure identity owner for federation; none for deterministic links
+    verification: Link validator, Bicep validation, and non-mutating OIDC preflight.
+    status: open
+    references: []
+  - id: PLATFORM-CI-001
+    repository: platform
+    path: deprecated-reference scanner and canonical registry
+    severity: P1
+    category: governance_validation
+    evidence: Main fails because the scanner rejects deprecated insightpulseai.net even where the canonical registry intentionally records it for migration history.
+    root_cause: The scanner has no explicit schema-aware exception for authoritative migration records.
+    impact: Main remains red and true deprecated-reference regressions are obscured.
+    confidence: high
+    proposed_fix: Exclude only typed historical registry fields through an asserted parser, not a blanket path exclusion.
+    required_approval: none if schema behavior is already canonical
+    verification: Positive fixture for forbidden runtime reference and negative fixture for typed historical record.
+    status: open
+    references: []
+  - id: TPL-PAGES-001
+    repository: templates
+    path: Pages workflow/settings
+    severity: P1
+    category: ci
+    evidence: Main run 29192465778 fails configure-pages with Resource not accessible by integration while trying to create a site.
+    root_cause: Workflow expects repository Pages settings/permissions that are not provisioned.
+    impact: Default branch remains red and template documentation is not published.
+    confidence: high
+    proposed_fix: Decide whether Pages is required; then configure it with approval or remove the unsupported deploy workflow and validate docs as an artifact.
+    required_approval: Repository/organization settings owner
+    verification: Pages settings API readback and successful build/deploy or artifact-only validation.
+    status: blocked_approval
+    references: []
+  - id: WORKSPACE-GIT-001
+    repository: Insightpulse-ai
+    path: git index and .gitmodules
+    severity: P1
+    category: repository_integrity
+    evidence: Twenty mode-160000 gitlinks exist but .gitmodules is absent, so a fresh clone cannot reconstruct nested repositories.
+    root_cause: Workspace composition metadata was removed or never committed.
+    impact: Clone, bootstrap, CI, and agent path ownership are nondeterministic.
+    confidence: high
+    proposed_fix: Choose and encode either valid submodules or non-gitlink workspace references.
+    required_approval: Workspace architecture owner
+    verification: Fresh clone plus recursive initialization or the selected workspace bootstrap test.
+    status: blocked_approval
+    references: []
+  - id: GOV-PROTECT-001
+    repository: all initialized source repositories
+    path: repository branch protection settings
+    severity: P1
+    category: release_governance
+    evidence: Only eight repositories expose protection; none requires status checks or approving reviews.
+    root_cause: Engineering validation is documented but not enforced at merge.
+    impact: Main can accept changes without required validation or review.
+    confidence: high
+    proposed_fix: Establish repository-specific required checks and review counts after checks are stable.
+    required_approval: Organization and repository owners
+    verification: Protection/ruleset API readback and synthetic PR merge-block tests.
+    status: blocked_approval
+    references: []
+  - id: DEVEX-DC-001
+    repository: organization-wide
+    path: .devcontainer and templates/devcontainers
+    severity: P2
+    category: developer_experience
+    evidence: Six participating repositories lack root configurations, the workspace lacks root alternatives, no feature lockfiles or Dev Container CI exist, and reusable profiles drift from strategy.
+    root_cause: Organization profile documentation was treated as inheritance even though repository configurations are independent.
+    impact: Codespaces silently use GitHub defaults or stale mutable setup and cannot be reproduced.
+    confidence: high
+    proposed_fix: Make templates the profile SSOT, synchronize repo-local configurations, generate lockfiles, and add frozen-lock validation/build CI.
+    required_approval: none for source-only low-risk configurations; repository owners review runtime choices
+    verification: JSON validation, Dev Container CLI frozen-lock build, idempotent bootstrap twice, and repository smoke tests.
+    status: open
+    references: []
+  - id: SUPPLY-PIN-001
+    repository: organization-wide
+    path: workflows, containers, Dev Containers, installers
+    severity: P2
+    category: supply_chain
+    evidence: Mutable action major tags, main refs, latest container tags, releases/latest installers, and unpinned global packages are present.
+    root_cause: Version policy is not encoded in a deterministic validator or update mechanism.
+    impact: Builds can change without a source diff and upstream compromise has a wider blast radius.
+    confidence: high
+    proposed_fix: Pin immutable action SHAs and tool/image versions with provenance comments and Dependabot coverage.
+    required_approval: Repository owners for broad dependency updates
+    verification: Pinning validator, Dependabot config validation, and full CI.
+    status: open
+    references: []
+  - id: SEC-COVERAGE-001
+    repository: organization-wide
+    path: repository security settings
+    severity: P2
+    category: security_governance
+    evidence: Most repositories have secret scanning, push protection, Dependabot security updates, and code scanning disabled or unavailable.
+    root_cause: Security capability enablement is inconsistent across the organization.
+    impact: Alert API silence cannot establish absence of vulnerabilities or committed secrets.
+    confidence: high
+    proposed_fix: Approve a capability/licensing matrix and enable supported controls without weakening existing gates.
+    required_approval: Organization security/licensing owner
+    verification: Repository security settings and alert API availability readback.
+    status: blocked_approval
+    references: []
+  - id: ENV-GATE-001
+    repository: mcp-gateway, odoo, web
+    path: production-named environment settings
+    severity: P1
+    category: release_governance
+    evidence: Production-named environments exist without required reviewers; .github also contains a misplaced w9studio-production environment.
+    root_cause: Environment names proliferated without canonical ownership or policy enforcement.
+    impact: Deployment jobs may not receive intended approval protection.
+    confidence: high
+    proposed_fix: Reconcile names and owners, add reviewer gates, and delete misplaced environments only after approval.
+    required_approval: Organization and release environment owners
+    verification: Environment API readback and deployment gate test.
+    status: blocked_approval
+    references: []
+  - id: CODEOWNERS-001
+    repository: organization-wide
+    path: CODEOWNERS and organization documentation
+    severity: P2
+    category: governance_documentation
+    evidence: Organization documentation claims CODEOWNERS inheritance, but most repositories have no repository-local CODEOWNERS file.
+    root_cause: A non-inheriting GitHub feature was documented as centrally inherited.
+    impact: Ownership review expectations are not enforced in source repositories.
+    confidence: high
+    proposed_fix: Correct the documentation and add repository-local owner files after exact owners are approved.
+    required_approval: Organization owner for ownership mappings
+    verification: CODEOWNERS resolution test and branch-protection readback.
+    status: open
+    references: []
+  - id: ODOO-PINS-005
+    repository: odoo
+    path: scripts/bump_oca_pins.py and ssot/upstream-pins.yaml
+    severity: P2
+    category: code_correctness
+    evidence: Weekly run 29226428232 fails because the script expects a top-level map while the SSOT stores repos under oca_18_catalog.repos.
+    root_cause: Script parser was not migrated with the SSOT schema.
+    impact: Automated upstream pin refresh is permanently broken.
+    confidence: high
+    proposed_fix: Parse and validate the current SSOT schema with fixtures for malformed and valid catalogs.
+    required_approval: none for schema-conformant parser fix
+    verification: Unit tests and a dry-run against the current SSOT.
+    status: open
+    references: []
+  - id: ODOO-HYGIENE-006
+    repository: odoo
+    path: .venv and .gitignore
+    severity: P2
+    category: repository_hygiene
+    evidence: Approximately 772 virtual-environment files (about 11 MiB) are committed and .gitignore does not exclude .venv.
+    root_cause: Generated environment content entered source control without an exclusion policy.
+    impact: Repository size, diffs, supply-chain review, and dependency authority are obscured.
+    confidence: high
+    proposed_fix: Add ignore rules and remove tracked generated files in a separately reviewed, non-history-rewriting change.
+    required_approval: Repository owner because the deletion set is large
+    verification: Git index audit, clean bootstrap, dependency install from authoritative manifests, and full CI.
+    status: blocked_approval
+    references: []
+  - id: AUTO-OWN-003
+    repository: automations
+    path: duplicated cross-repository assets
+    severity: P2
+    category: architecture_governance
+    evidence: Assets belonging to agent-platform, marketplace-publishing, and templates are duplicated despite repository ownership instructions.
+    root_cause: Generated or copied artifacts lack a single synchronization authority.
+    impact: Contradictory implementations and fixes can diverge.
+    confidence: high
+    proposed_fix: Inventory exact duplicates and retain only the canonical source or a generated checksum-verified copy.
+    required_approval: Cross-repository owners
+    verification: Content hash inventory and ownership contract tests.
+    status: blocked_approval
+    references: []
+  - id: DOCS-CMD-001
+    repository: docs
+    path: CLAUDE.md
+    severity: P3
+    category: documentation
+    evidence: Build and publishing instructions contain placeholder commands rather than executable repository-native scripts.
+    root_cause: Template guidance was not specialized for the repository.
+    impact: Contributors cannot reproduce validation or publishing from CLI.
+    confidence: high
+    proposed_fix: Replace placeholders with existing commands or explicitly mark publishing not applicable.
+    required_approval: none for evidence-backed command corrections
+    verification: Execute every documented validation command in CI/local lane.
+    status: open
+    references: []
+  - id: GOV-FILES-001
+    repository: organization-wide
+    path: LICENSE, SECURITY.md, CONTRIBUTING.md, CODEOWNERS, AGENTS.md
+    severity: P3
+    category: repository_governance
+    evidence: Required governance files are inconsistent; only api-samples has a root license and many repositories lack security/contribution/ownership contracts.
+    root_cause: Repository bootstrap standards are neither complete nor enforced.
+    impact: Legal, disclosure, contribution, and ownership expectations are ambiguous.
+    confidence: high
+    proposed_fix: Add inherited SECURITY guidance where valid and repository-local files where GitHub requires them; legal owner selects licenses.
+    required_approval: Legal owner for licensing; repository owners for ownership mapping
+    verification: Repository-health validator and API readback.
+    status: blocked_approval
+    references: []
+not_applicable:
+  - repository: business-dev
+    reason: Repository is empty with no Git commit, branch, workflows, environments, or source artifacts; defer until initialized.
+inspection_gaps:
+  - Organization rulesets, Codespaces policy/exclusions, prebuild settings, inherited secrets, and webhooks require admin:org or admin:org_hook.
+  - Disabled security products prevent reliable negative alert conclusions in most repositories.
+  - Production runtime, data, credentials, and deployment health were intentionally not mutated.
+  - Azure DevOps release evidence requires separate live readback.

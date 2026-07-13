@@ -1,0 +1,46 @@
+name: Code Automation Catalog
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/code-automation-catalog.yml"
+      - "docs/runbooks/code-automation-template-catalog.md"
+      - "scripts/ci/run_all.sh"
+      - "scripts/governance/validate_code_automation_catalog.py"
+      - "spec/code-automation-maximization/**"
+      - "ssot/governance/code-automation-template-catalog.yaml"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/code-automation-catalog.yml"
+      - "docs/runbooks/code-automation-template-catalog.md"
+      - "scripts/ci/run_all.sh"
+      - "scripts/governance/validate_code_automation_catalog.py"
+      - "spec/code-automation-maximization/**"
+      - "ssot/governance/code-automation-template-catalog.yaml"
+  schedule:
+    - cron: "45 0 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-code-automation-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Install validation dependencies
+        run: python -m pip install --disable-pip-version-check "PyYAML==6.0.2"
+
+      - name: Validate code automation catalog
+        run: |
+          set -euo pipefail
+          python scripts/governance/validate_code_automation_catalog.py --print-summary
+          ./scripts/ci/run_all.sh

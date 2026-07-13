@@ -15,11 +15,12 @@ Rebase on `main` before opening a PR. Keep branches short-lived.
 
 Conventional Commits. Subject line ≤ 72 characters.
 
-```
+```text
 feat|fix|refactor|docs|test|chore(scope): description
 ```
 
 Examples:
+
 - `feat(registry): add MACAE accelerator entry`
 - `fix(odoo): correct OCA pin for account-payment`
 - `docs(packages): update pulser-finance-ops spec`

@@ -1,0 +1,80 @@
+name: power-platform-ipai-ph-bir-demo-cd
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: "Target non-production deployment environment"
+        required: true
+        default: "test"
+        type: choice
+        options:
+          - test
+          - uat
+
+# Production imports remain under Azure Pipelines release authority.
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  SOLUTION_NAME: ipai_ph_bir_demo
+  SOLUTION_FOLDER: solutions/ipai_ph_bir_demo
+  ARTIFACT_DIR: artifacts/power-platform/ipai_ph_bir_demo
+
+jobs:
+  deploy-managed-solution:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target_environment }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install Power Platform CLI
+        run: dotnet tool install --global Microsoft.PowerApps.CLI.Tool
+
+      - name: Add .NET tools to PATH
+        run: echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Select deployment settings file
+        id: settings
+        run: |
+          echo "path=solutions/ipai_ph_bir_demo/deploy/${{ inputs.target_environment }}.settings.json" >> "$GITHUB_OUTPUT"
+
+      - name: Validate deployment settings file exists
+        run: test -f "${{ steps.settings.outputs.path }}"
+
+      - name: Pack deployable solution artifact
+        run: |
+          mkdir -p "$ARTIFACT_DIR"
+          pac solution pack \
+            --folder "$SOLUTION_FOLDER" \
+            --zipfile "$ARTIFACT_DIR/${SOLUTION_NAME}_unmanaged.zip" \
+            --packagetype Unmanaged
+
+      - name: Authenticate to target Power Platform environment
+        run: |
+          pac auth create \
+            --name "gh-${{ inputs.target_environment }}" \
+            --applicationId "${{ secrets.POWER_PLATFORM_APP_ID }}" \
+            --tenant "${{ secrets.POWER_PLATFORM_TENANT_ID }}" \
+            --environment "${{ secrets.POWER_PLATFORM_ENV_URL }}" \
+            --githubFederated
+
+      - name: Import solution and convert to managed
+        run: |
+          pac solution import \
+            --environment "${{ secrets.POWER_PLATFORM_ENV_URL }}" \
+            --path "$ARTIFACT_DIR/${SOLUTION_NAME}_unmanaged.zip" \
+            --settings-file "${{ steps.settings.outputs.path }}" \
+            --convert-to-managed \
+            --publish-changes \
+            --force-overwrite \
+            --skip-lower-version

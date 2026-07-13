@@ -1,0 +1,63 @@
+name: customization-integrity
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - ".markdownlint-cli2.jsonc"
+      - "**/*.md"
+      - "agents/**"
+      - "instructions/**"
+      - "prompts/**"
+      - "scripts/validate_customizations.py"
+      - "skills/**"
+      - "workflow-templates/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - ".markdownlint-cli2.jsonc"
+      - "**/*.md"
+      - "agents/**"
+      - "instructions/**"
+      - "prompts/**"
+      - "scripts/validate_customizations.py"
+      - "skills/**"
+      - "workflow-templates/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Validate customization catalog
+        run: python3 scripts/validate_customizations.py
+
+      - name: Lint Markdown
+        run: npx --yes markdownlint-cli2@0.23.0 '**/*.md'
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version: "1.24.x"
+          cache: false
+
+      - name: Lint active workflows and organization templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' workflow_files < <(
+            find .github/workflows workflow-templates -type f \
+              \( -name '*.yml' -o -name '*.yaml' \) -print0
+          )
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.10 \
+            -no-color "${workflow_files[@]}"

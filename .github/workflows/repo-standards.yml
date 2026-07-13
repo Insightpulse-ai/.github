@@ -1,15 +1,15 @@
 name: repo-standards
 
 # Runs on this .github repo itself, and is callable as a reusable workflow
-# from sibling Insightpulse-ai repos to enforce the bootstrap contract.
+# from sibling Insightpulse-ai repos to enforce shared baseline controls.
 #
 # Content repos consume this by adding .github/workflows/call-standards.yml:
 #   jobs:
 #     call-standards:
 #       uses: Insightpulse-ai/.github/.github/workflows/repo-standards.yml@main
 #
-# Per org CI authority split: GHA handles repo CI, nonprod deploys, package
-# publish. Azure Pipelines remains sole authority for production deploys.
+# Reusable org standards are validation-only. Production deploy authority stays
+# in each owning repository's explicitly approved release workflow.
 
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
   required-files:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - name: Check required files
         shell: bash
         run: |
@@ -52,7 +52,7 @@ jobs:
   claude-md-budget:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - name: Enforce CLAUDE.md line budget (if present)
         shell: bash
         run: |
@@ -71,7 +71,7 @@ jobs:
   no-deprecated-refs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - name: Scan for deprecated stack references
         shell: bash
         run: |

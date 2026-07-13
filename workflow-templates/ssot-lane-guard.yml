@@ -1,0 +1,68 @@
+name: SSOT Lane Guard
+# Per ADR-0008: platform/ssot/air/ is the ONLY canonical AIR SSOT location.
+# This workflow blocks any PR that tries to duplicate the SSOT tree into a non-platform repo.
+# Install this organization template into repositories that consume AIR SSOT.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ssot-lane-check:
+    runs-on: ubuntu-latest
+    name: Block AIR SSOT duplicate trees outside platform repo
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Get repo name
+        id: repo
+        run: echo "name=${GITHUB_REPOSITORY##*/}" >> "$GITHUB_OUTPUT"
+
+      - name: Check for forbidden SSOT path
+        run: |
+          REPO_NAME="${{ steps.repo.outputs.name }}"
+          if [ "$REPO_NAME" = "platform" ]; then
+            echo "✓ This is the platform repo — SSOT tree is canonical here"
+            exit 0
+          fi
+          # In any other repo, fail if platform/ssot/ exists
+          if [ -d "platform/ssot" ]; then
+            echo "❌ FORBIDDEN: platform/ssot/ exists in $REPO_NAME"
+            echo "   Per ADR-0008, platform/ssot/air/ is the ONLY canonical SSOT location."
+            echo "   It must live in Insightpulse-ai/platform repo, NOT in $REPO_NAME."
+            echo ""
+            echo "   Files found:"
+            find platform/ssot -type f | head -20
+            exit 1
+          fi
+          echo "✓ No SSOT lane violation"
+
+      - name: Check for canonical AIR SSOT filenames in non-platform repo
+        run: |
+          REPO_NAME="${{ steps.repo.outputs.name }}"
+          if [ "$REPO_NAME" = "platform" ]; then exit 0; fi
+          # Block any of these canonical AIR SSOT filenames anywhere in this repo
+          CANONICAL_NAMES="catalog_policy.yaml data_products.yaml fabric_databricks_activation.yaml fabric_admin_settings.yaml fabric_git_integration.yaml fabric_tagging.yaml purview_integration.yaml ownership.yaml semantic_models.yaml source_contracts.yaml accelerators.yaml"
+          VIOLATION=0
+          for name in $CANONICAL_NAMES; do
+            HITS=$(find . -name "$name" -not -path './.git/*' -not -path './.github/*' 2>/dev/null)
+            if [ -n "$HITS" ]; then
+              echo "❌ FORBIDDEN canonical SSOT filename '$name' in $REPO_NAME:"
+              echo "$HITS"
+              VIOLATION=1
+            fi
+          done
+          if [ "$VIOLATION" = "1" ]; then
+            echo ""
+            echo "Per ADR-0008, these filenames are RESERVED for platform/ssot/air/ in the platform repo."
+            echo "Use a different filename (e.g., consumer-facing reference like 'air-ssot-consumer.md')."
+            exit 1
+          fi
+          echo "✓ No canonical SSOT filename collision"

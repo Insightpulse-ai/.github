@@ -1,0 +1,57 @@
+name: odoo-pr-teardown
+
+on:
+  pull_request:
+    types: [closed]
+    paths:
+      - 'odoo/**'
+      - 'scripts/odoo/**'
+      - 'scripts/azure/**'
+      - '.github/workflows/odoo-pr.yml'
+      - '.github/workflows/odoo-pr-teardown.yml'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  preview-teardown-plan:
+    name: Preview teardown plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Generate teardown contract
+        run: |
+          chmod +x scripts/odoo/preview-down.sh
+          scripts/odoo/preview-down.sh \
+            --mode plan \
+            --pr-number "${{ github.event.pull_request.number }}" \
+            --source-sha "${{ github.sha }}" \
+            --evidence-dir preview-teardown-evidence
+
+      - name: Upload teardown evidence
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: odoo-preview-teardown-${{ github.event.pull_request.number }}
+          path: preview-teardown-evidence/
+
+      - name: Comment teardown plan
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request.number;
+            const body = [
+              "Odoo preview teardown scaffold generated.",
+              "",
+              "- Mode: `plan`",
+              `- PR: \`${pr}\``,
+              "- Planned resources: ACA preview app, preview DB, preview filestore",
+              "- No Azure mutation was performed by this workflow scaffold."
+            ].join("\n");
+            github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr,
+              body
+            });

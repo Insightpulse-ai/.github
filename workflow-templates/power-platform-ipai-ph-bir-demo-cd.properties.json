@@ -1,0 +1,5 @@
+{
+  "name": "IPAI PH BIR demo delivery",
+  "description": "Run gated non-production delivery for the IPAI PH BIR demo solution.",
+  "iconName": "octicon rocket"
+}

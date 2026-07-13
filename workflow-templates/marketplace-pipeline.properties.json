@@ -1,0 +1,5 @@
+{
+  "name": "Marketplace validation pipeline",
+  "description": "Build and validate Marketplace package artifacts with governed deployment gates.",
+  "iconName": "octicon package"
+}

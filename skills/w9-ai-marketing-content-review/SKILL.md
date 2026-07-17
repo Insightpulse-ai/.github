@@ -8,6 +8,25 @@ description: Review W9 Studio Microsoft AI marketing/content artifacts for archi
 Use this skill when reviewing Microsoft AI marketing/content, campaign,
 personalization, or creative-production artifacts.
 
+## Canonical Source Files
+
+- [W9 project context](https://github.com/Insightpulse-ai/web/blob/main/apps/w9studio-landing/docs/W9-PROJECT-CONTEXT.md)
+- [W9 campaign strategy](https://github.com/Insightpulse-ai/web/blob/main/apps/w9studio-landing/docs/w9-30-month-campaign-strategy.md)
+- [Canonical W9 brand facts](https://github.com/Insightpulse-ai/web/blob/main/apps/w9studio-landing/creative-ops/brand-facts.json)
+- [Paid-media campaign lane](https://github.com/Insightpulse-ai/web/blob/main/inventory/marketing/w9-ads-campaign-lane.yaml)
+
+## Explicit Source State
+
+| Capability | State |
+|---|---|
+| Microsoft AI marketing program bundle | `not_present_not_built` |
+| Customer Insights campaign/journey implementation | `not_present_not_built` |
+| Customer Voice post-shoot implementation | `not_present_not_built` |
+| Production personalization runtime evidence | `not_present_not_built` |
+
+Treat these as planning boundaries, not deployed capability or activation
+evidence.
+
 ## Check
 
 - Microsoft AI marketing page is classified as use-case guidance, not deployment.

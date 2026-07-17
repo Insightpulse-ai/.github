@@ -21,6 +21,29 @@ SECRET_NAME_PARTS = (
 )
 ACTION_SHA_PATTERN = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 DOCKER_DIGEST_PATTERN = re.compile(r"^docker://[^@\s]+@sha256:[0-9a-f]{64}$")
+PAID_MEDIA_SOURCE_FILES = (
+    "skills/google-ads-gtm-review/SKILL.md",
+    "skills/w9-ai-marketing-content-review/SKILL.md",
+    "instructions/w9-ai-marketing-content.instructions.md",
+)
+PAID_MEDIA_CANONICAL_SOURCES = (
+    "https://github.com/Insightpulse-ai/web/blob/main/inventory/marketing/w9-ads-campaign-lane.yaml",
+    "https://github.com/Insightpulse-ai/web/blob/main/apps/w9studio-landing/docs/w9-30-month-campaign-strategy.md",
+    "https://github.com/Insightpulse-ai/web/blob/main/apps/w9studio-landing/creative-ops/brand-facts.json",
+    "https://github.com/Insightpulse-ai/web/blob/main/apps/w9studio-landing/creative-ops/README.md",
+    "https://github.com/Insightpulse-ai/web/blob/main/apps/w9studio-landing/docs/W9-PROJECT-CONTEXT.md",
+)
+PAID_MEDIA_REMOVED_REFERENCES = (
+    "programs/google-startups/w9studio/",
+    "docs/runbooks/google-ads-launch-readiness.md",
+    "docs/runbooks/google-creative-production-learning-path.md",
+    "docs/runbooks/google-partners-readiness.md",
+    "docs/runbooks/w9-ai-content-creation-for-marketing.md",
+    "docs/runbooks/w9-ai-marketing-campaign-ops.md",
+    "programs/microsoft-ai/w9studio/",
+    "programs/business-processes/w9studio/",
+    "programs/crm/w9studio/ai-content-campaign-personalization.md",
+)
 
 
 def relative(path: Path) -> str:
@@ -115,6 +138,35 @@ def validate_skills() -> tuple[int, list[str]]:
             errors.append(
                 f"{relative(path)}: skill name '{fields['name']}' does not match directory '{path.parent.name}'"
             )
+    return len(paths), errors
+
+
+def validate_paid_media_source_references() -> tuple[int, list[str]]:
+    paths = [ROOT / relative_path for relative_path in PAID_MEDIA_SOURCE_FILES]
+    errors: list[str] = []
+    content = "\n".join(path.read_text(encoding="utf-8") for path in paths)
+
+    for source in PAID_MEDIA_CANONICAL_SOURCES:
+        if source not in content:
+            errors.append(f"paid-media skills: missing canonical source {source}")
+    for removed in PAID_MEDIA_REMOVED_REFERENCES:
+        if removed in content:
+            errors.append(f"paid-media skills: removed source reference remains: {removed}")
+    if content.count("not_present_not_built") < 9:
+        errors.append("paid-media skills: explicit not_present_not_built coverage drifted")
+
+    instruction_fields, current = frontmatter(paths[2])
+    errors.extend(current)
+    expected_apply_to = {
+        "web/apps/w9studio-landing/docs/W9-PROJECT-CONTEXT.md",
+        "web/apps/w9studio-landing/docs/w9-30-month-campaign-strategy.md",
+        "web/apps/w9studio-landing/creative-ops/**",
+        "web/inventory/marketing/w9-ads-campaign-lane.yaml",
+    }
+    actual_apply_to = set(instruction_fields.get("applyTo", "").split(","))
+    if actual_apply_to != expected_apply_to:
+        errors.append("paid-media instructions: applyTo must use canonical W9 source paths")
+
     return len(paths), errors
 
 
@@ -282,6 +334,7 @@ def main() -> int:
         ("agents", validate_agents),
         ("instructions", validate_instructions),
         ("skills", validate_skills),
+        ("paid_media_sources", validate_paid_media_source_references),
         ("prompts", validate_prompts),
         ("workflow_templates", validate_workflow_templates),
         ("action_references", validate_action_references),

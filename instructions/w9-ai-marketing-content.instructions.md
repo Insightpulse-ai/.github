@@ -1,5 +1,5 @@
 ---
-applyTo: "docs/runbooks/w9-ai-content-creation-for-marketing.md,docs/runbooks/w9-ai-marketing-campaign-ops.md,programs/microsoft-ai/w9studio/**,programs/business-processes/w9studio/**,programs/crm/w9studio/ai-content-campaign-personalization.md"
+applyTo: "apps/w9studio-landing/docs/W9-PROJECT-CONTEXT.md,apps/w9studio-landing/docs/w9-30-month-campaign-strategy.md,apps/w9studio-landing/creative-ops/**,inventory/marketing/w9-ads-campaign-lane.yaml"
 ---
 
 # W9 AI Marketing Content Instructions
@@ -8,6 +8,10 @@ Microsoft AI marketing/content work must support W9 Studio and InsightPulseAI as
 an AI-native creative production and marketing intelligence product surface.
 
 Rules:
+
+- Treat Microsoft AI marketing program, Customer Insights, Customer Voice, and
+  production personalization capabilities as `not_present_not_built` until a
+  repo-owned implementation and evidence packet exists.
 
 - Use Microsoft 365 Copilot for productivity and content drafting scenarios.
 - Use Copilot Studio for custom assistant/agent UX scenarios.

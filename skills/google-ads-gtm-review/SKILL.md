@@ -11,18 +11,28 @@ Use this skill when reviewing W9 Studio / InsightPulseAI Google Ads, Accelerate 
 
 This skill validates that Google Ads work is treated as GTM and paid acquisition, not as Google Cloud startup credits, Google Workspace, grant funding, or ISV Startup Springboard evidence.
 
-## Source Files
+## Canonical Source Files
 
 Review these files first:
 
-- `programs/google-startups/w9studio/google-ads-gtm-evaluation.md`
-- `programs/google-startups/w9studio/google-ads-creative-ai-learning-path.md`
-- `docs/runbooks/google-ads-launch-readiness.md`
-- `docs/runbooks/google-creative-production-learning-path.md`
-- `programs/google-startups/w9studio/google-partners-evaluation.md`
-- `docs/runbooks/google-partners-readiness.md`
-- `programs/google-startups/w9studio/google-for-startups-application.md`
-- `programs/google-startups/w9studio/google-workspace-evaluation.md`
+- [Paid-media campaign lane](https://github.com/Insightpulse-ai/web/blob/main/inventory/marketing/w9-ads-campaign-lane.yaml)
+- [W9 campaign strategy](https://github.com/Insightpulse-ai/web/blob/main/apps/w9studio-landing/docs/w9-30-month-campaign-strategy.md)
+- [Canonical W9 brand facts](https://github.com/Insightpulse-ai/web/blob/main/apps/w9studio-landing/creative-ops/brand-facts.json)
+- [Creative operations boundary](https://github.com/Insightpulse-ai/web/blob/main/apps/w9studio-landing/creative-ops/README.md)
+- [Activation evidence issue](https://github.com/Insightpulse-ai/web/issues/66)
+
+## Explicit Source State
+
+| Capability | State |
+|---|---|
+| Google Ads launch-readiness packet | `not_present_not_built` |
+| Google creative-production learning path | `not_present_not_built` |
+| Google Partners evaluation and readiness packet | `not_present_not_built` |
+| Google for Startups application evidence | `not_present_not_built` |
+| Google Workspace evaluation evidence | `not_present_not_built` |
+
+Do not infer readiness from removed or hypothetical paths. Missing capabilities
+remain launch blockers until a repo-owned source and evidence packet exists.
 
 ## Review Checklist
 

@@ -1,5 +1,5 @@
 ---
-applyTo: "apps/w9studio-landing/docs/W9-PROJECT-CONTEXT.md,apps/w9studio-landing/docs/w9-30-month-campaign-strategy.md,apps/w9studio-landing/creative-ops/**,inventory/marketing/w9-ads-campaign-lane.yaml"
+applyTo: "web/apps/w9studio-landing/docs/W9-PROJECT-CONTEXT.md,web/apps/w9studio-landing/docs/w9-30-month-campaign-strategy.md,web/apps/w9studio-landing/creative-ops/**,web/inventory/marketing/w9-ads-campaign-lane.yaml"
 ---
 
 # W9 AI Marketing Content Instructions

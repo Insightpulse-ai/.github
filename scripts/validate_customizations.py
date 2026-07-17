@@ -158,10 +158,10 @@ def validate_paid_media_source_references() -> tuple[int, list[str]]:
     instruction_fields, current = frontmatter(paths[2])
     errors.extend(current)
     expected_apply_to = {
-        "apps/w9studio-landing/docs/W9-PROJECT-CONTEXT.md",
-        "apps/w9studio-landing/docs/w9-30-month-campaign-strategy.md",
-        "apps/w9studio-landing/creative-ops/**",
-        "inventory/marketing/w9-ads-campaign-lane.yaml",
+        "web/apps/w9studio-landing/docs/W9-PROJECT-CONTEXT.md",
+        "web/apps/w9studio-landing/docs/w9-30-month-campaign-strategy.md",
+        "web/apps/w9studio-landing/creative-ops/**",
+        "web/inventory/marketing/w9-ads-campaign-lane.yaml",
     }
     actual_apply_to = set(instruction_fields.get("applyTo", "").split(","))
     if actual_apply_to != expected_apply_to:

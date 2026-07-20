@@ -6,7 +6,7 @@ name: repo-standards
 # Content repos consume this by adding .github/workflows/call-standards.yml:
 #   jobs:
 #     call-standards:
-#       uses: Insightpulse-ai/.github/.github/workflows/repo-standards.yml@main
+#       uses: Insightpulse-ai/.github/.github/workflows/repo-standards.yml@26385c56f684e1ff1d436f6563245d210d7f48fd
 #
 # Reusable org standards are validation-only. Production deploy authority stays
 # in each owning repository's explicitly approved release workflow.

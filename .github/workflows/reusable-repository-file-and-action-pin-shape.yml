@@ -1,0 +1,407 @@
+name: repository-file-and-action-pin-shape
+
+# Scope boundary: this workflow validates only repository-local file content
+# shape and parsed workflow reference shape. It does not inspect or prove live
+# rulesets, branch protection, required checks, security products, licenses,
+# bypass actors, organization Actions policy, or GitHub App permissions.
+
+on:
+  workflow_call:
+    inputs:
+      risk_tier:
+        description: Audit label copied from the canonical repository matrix.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  file-and-action-pin-shape:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out caller repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Validate parsed file and action-reference shape
+        shell: bash
+        env:
+          RISK_TIER: ${{ inputs.risk_tier }}
+        run: |
+          set -euo pipefail
+
+          case "${RISK_TIER}" in
+            critical|high|standard) ;;
+            *) echo "::error::risk_tier must be critical, high, or standard"; exit 1 ;;
+          esac
+
+          if ! command -v python3 >/dev/null 2>&1; then
+            echo "::error::python3 runtime is unavailable; failing closed"
+            exit 1
+          fi
+          if ! python3 -c 'import yaml, yaml.nodes' >/dev/null 2>&1; then
+            echo "::error::PyYAML parser is unavailable; failing closed"
+            exit 1
+          fi
+
+          cat > "${RUNNER_TEMP}/validate_repository_shape.py" <<'PYTHON'
+          from __future__ import annotations
+
+          import re
+          import sys
+          from pathlib import Path
+
+          try:
+              import yaml
+              from yaml.nodes import MappingNode, ScalarNode, SequenceNode
+          except Exception as exc:
+              print(f"FAIL: YAML parser unavailable: {exc}")
+              raise SystemExit(1)
+
+
+          ROOT = Path(sys.argv[1]).resolve()
+          ERRORS: list[str] = []
+          STRING_TAG = "tag:yaml.org,2002:str"
+          OWNER_COMPONENT = r"[A-Za-z0-9](?:[A-Za-z0-9_.-]*[A-Za-z0-9])?"
+          USER_RE = re.compile(rf"\A@{OWNER_COMPONENT}\Z")
+          TEAM_RE = re.compile(rf"\A@{OWNER_COMPONENT}/{OWNER_COMPONENT}\Z")
+          EMAIL_RE = re.compile(
+              r"\A[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@"
+              r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}\Z"
+          )
+          ALLOWLIST_ID_RE = re.compile(r"\A[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+          FULL_REF_RE = re.compile(
+              r"\A(?P<subject>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[^@\s]+)?)"
+              r"@(?P<sha>[0-9a-fA-F]{40})\Z"
+          )
+
+
+          def error(message: str) -> None:
+              ERRORS.append(message)
+
+
+          def first_supported(paths: tuple[str, ...]) -> Path | None:
+              for relative in paths:
+                  candidate = ROOT / relative
+                  if candidate.is_file():
+                      return candidate
+              return None
+
+
+          def validate_codeowners() -> str | None:
+              path = first_supported((".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"))
+              if path is None or not path.read_text(encoding="utf-8").strip():
+                  error("No nonempty repository-local CODEOWNERS file found")
+                  return None
+
+              active = 0
+              for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                  stripped = raw.strip()
+                  if not stripped or stripped.startswith("#"):
+                      continue
+                  active += 1
+                  fields = stripped.split()
+                  if len(fields) < 2 or not fields[0]:
+                      error(f"CODEOWNERS line {number} lacks a pattern and owner identity")
+                      continue
+                  pattern, owners = fields[0], fields[1:]
+                  if pattern.startswith("#"):
+                      error(f"CODEOWNERS line {number} has an invalid active pattern")
+                  for owner in owners:
+                      if not (USER_RE.fullmatch(owner) or TEAM_RE.fullmatch(owner) or EMAIL_RE.fullmatch(owner)):
+                          error(f"CODEOWNERS line {number} has invalid owner identity: {owner}")
+              if active == 0:
+                  error("CODEOWNERS has no active owner rules")
+              return str(path.relative_to(ROOT))
+
+
+          def validate_security_policy() -> str | None:
+              path = first_supported((".github/SECURITY.md", "SECURITY.md", "docs/SECURITY.md"))
+              if path is None or not path.read_text(encoding="utf-8").strip():
+                  error("No nonempty repository-local security policy found")
+                  return None
+              return str(path.relative_to(ROOT))
+
+
+          def load_allowlist() -> tuple[str, set[str]]:
+              relative = ".github/action-allowlist.txt"
+              path = ROOT / relative
+              if not path.is_file() or not path.read_text(encoding="utf-8").strip():
+                  error(f"Missing or empty {relative}")
+                  return relative, set()
+              approved: set[str] = set()
+              for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                  value = raw.strip()
+                  if not value or value.startswith("#"):
+                      continue
+                  if not ALLOWLIST_ID_RE.fullmatch(value):
+                      error(f"Action allowlist line {number} is not owner/repository: {value}")
+                  elif value in approved:
+                      error(f"Action allowlist line {number} duplicates identity: {value}")
+                  else:
+                      approved.add(value)
+              if not approved:
+                  error("Action allowlist has no approved identities")
+              return relative, approved
+
+
+          def path_has_symlink(path: Path) -> bool:
+              try:
+                  relative = path.relative_to(ROOT)
+              except ValueError:
+                  return True
+              current = ROOT
+              if current.is_symlink():
+                  return True
+              for part in relative.parts:
+                  current = current / part
+                  if current.is_symlink():
+                      return True
+              return False
+
+
+          def parse_local_yaml(
+              target: Path,
+              approved: set[str],
+              local_stack: tuple[str, ...],
+              detect_events: bool,
+          ) -> None:
+              try:
+                  relative = str(target.relative_to(ROOT))
+              except ValueError:
+                  error(f"local uses target escapes repository root: {target}")
+                  return
+              if path_has_symlink(target):
+                  error(f"local uses path contains a symlink: {relative}")
+                  return
+              if not target.exists():
+                  error(f"local uses target is missing: {relative}")
+                  return
+              if not target.is_file():
+                  error(f"local uses descriptor is not a regular file: {relative}")
+                  return
+              if relative in local_stack:
+                  chain = " -> ".join((*local_stack, relative))
+                  error(f"local uses cycle detected: {chain}")
+                  return
+              try:
+                  document = yaml.compose(
+                      target.read_text(encoding="utf-8"),
+                      Loader=yaml.SafeLoader,
+                  )
+              except Exception as exc:
+                  error(f"{relative}: YAML parse failed: {exc}")
+                  return
+              if document is None:
+                  error(f"{relative}: local YAML document is empty")
+                  return
+              if not isinstance(document, MappingNode):
+                  error(f"{relative}: local YAML root must be a mapping")
+                  return
+              walk(
+                  document,
+                  f"{relative}:root",
+                  approved,
+                  set(),
+                  (*local_stack, relative),
+                  detect_events,
+              )
+
+
+          def resolve_local_use(
+              ref: str,
+              use_path: str,
+              approved: set[str],
+              local_stack: tuple[str, ...],
+          ) -> None:
+              relative_text = ref[2:]
+              relative_path = Path(relative_text)
+              if (
+                  not relative_text
+                  or relative_path.is_absolute()
+                  or any(part in ("", "..") for part in relative_path.parts)
+              ):
+                  error(f"{use_path}: local uses path escapes repository root: {ref}")
+                  return
+              candidate = ROOT / relative_path
+              if path_has_symlink(candidate):
+                  error(f"{use_path}: local uses path contains a symlink: {ref}")
+                  return
+              if not candidate.exists():
+                  error(f"{use_path}: local uses target is missing: {ref}")
+                  return
+
+              if candidate.is_dir():
+                  descriptors = [
+                      candidate / name
+                      for name in ("action.yml", "action.yaml")
+                      if (candidate / name).exists() or (candidate / name).is_symlink()
+                  ]
+                  if not descriptors:
+                      error(f"{use_path}: local action descriptor is missing: {ref}")
+                      return
+                  if len(descriptors) != 1:
+                      error(f"{use_path}: local action descriptor is ambiguous: {ref}")
+                      return
+                  parse_local_yaml(descriptors[0], approved, local_stack, False)
+                  return
+
+              if candidate.is_file():
+                  try:
+                      relative = candidate.relative_to(ROOT)
+                  except ValueError:
+                      error(f"{use_path}: local reusable workflow escapes repository root: {ref}")
+                      return
+                  if (
+                      relative.suffix not in (".yml", ".yaml")
+                      or relative.parts[:2] != (".github", "workflows")
+                  ):
+                      error(f"{use_path}: local uses file is not a reusable workflow: {ref}")
+                      return
+                  parse_local_yaml(candidate, approved, local_stack, True)
+                  return
+
+              error(f"{use_path}: local uses target is not a regular file or directory: {ref}")
+
+
+          def validate_use(
+              node,
+              path: str,
+              approved: set[str],
+              local_stack: tuple[str, ...],
+          ) -> None:
+              if not isinstance(node, ScalarNode) or node.tag != STRING_TAG:
+                  error(f"{path}: uses value must be a YAML string")
+                  return
+              ref = node.value
+              if ("$" + "{" + "{") in ref or ("}" + "}") in ref:
+                  error(f"{path}: dynamic uses reference is prohibited: {ref}")
+                  return
+              if ref.startswith("./"):
+                  resolve_local_use(ref, path, approved, local_stack)
+                  return
+              if ref.startswith("docker://"):
+                  error(f"{path}: Docker uses references are denied by this validator: {ref}")
+                  return
+              match = FULL_REF_RE.fullmatch(ref)
+              if match is None:
+                  error(f"{path}: external uses reference requires a full 40-character commit SHA: {ref}")
+                  return
+              subject = match.group("subject")
+              identity = "/".join(subject.split("/")[:2])
+              if identity not in approved:
+                  error(f"{path}: action owner/repository is not approved: {identity}")
+
+
+          def event_contains_pull_request_target(node) -> bool:
+              if isinstance(node, ScalarNode):
+                  return node.value == "pull_request_target"
+              if isinstance(node, SequenceNode):
+                  return any(event_contains_pull_request_target(child) for child in node.value)
+              if isinstance(node, MappingNode):
+                  return any(
+                      isinstance(key, ScalarNode) and key.value == "pull_request_target"
+                      for key, _ in node.value
+                  )
+              return False
+
+
+          def walk(
+              node,
+              path: str,
+              approved: set[str],
+              ancestors: set[int],
+              local_stack: tuple[str, ...],
+              detect_events: bool,
+          ) -> None:
+              node_id = id(node)
+              if node_id in ancestors:
+                  error(f"{path}: recursive YAML alias is prohibited")
+                  return
+              next_ancestors = {*ancestors, node_id}
+
+              if isinstance(node, MappingNode):
+                  seen: set[str] = set()
+                  for key, value in node.value:
+                      if not isinstance(key, ScalarNode):
+                          error(f"{path}: non-scalar YAML mapping key is prohibited")
+                          continue
+                      key_name = key.value
+                      child_path = f"{path}.{key_name}"
+                      if key_name in seen:
+                          error(f"{path}: duplicate YAML mapping key is prohibited: {key_name}")
+                      seen.add(key_name)
+                      if key_name == "uses":
+                          validate_use(value, child_path, approved, local_stack)
+                      if (
+                          detect_events
+                          and path.endswith(":root")
+                          and key_name == "on"
+                          and event_contains_pull_request_target(value)
+                      ):
+                          error(f"{path}: pull_request_target trigger is prohibited")
+                      walk(
+                          value,
+                          child_path,
+                          approved,
+                          next_ancestors,
+                          local_stack,
+                          detect_events,
+                      )
+              elif isinstance(node, SequenceNode):
+                  for index, child in enumerate(node.value):
+                      walk(
+                          child,
+                          f"{path}[{index}]",
+                          approved,
+                          next_ancestors,
+                          local_stack,
+                          detect_events,
+                      )
+
+
+          def validate_workflows(approved: set[str]) -> int:
+              files = sorted(
+                  set((ROOT / ".github/workflows").glob("**/*.yml"))
+                  | set((ROOT / ".github/workflows").glob("**/*.yaml"))
+              )
+              for workflow in files:
+                  parse_local_yaml(workflow, approved, (), True)
+              return len(files)
+
+
+          codeowners = validate_codeowners()
+          security_policy = validate_security_policy()
+          allowlist_path, approved = load_allowlist()
+          workflow_count = validate_workflows(approved)
+
+          if ERRORS:
+              print("FAIL: repository file-and-action-pin shape validation")
+              for finding in ERRORS:
+                  print(f"- {finding}")
+              raise SystemExit(1)
+
+          print("PASS: repository file-and-action-pin shape validation")
+          print(f"CODEOWNERS={codeowners}")
+          print(f"SECURITY={security_policy}")
+          print(f"ACTION_ALLOWLIST={allowlist_path}")
+          print(f"WORKFLOW_FILES={workflow_count}")
+          print("LIVE_SETTINGS_EVALUATED=false")
+          PYTHON
+
+          python3 "${RUNNER_TEMP}/validate_repository_shape.py" "${GITHUB_WORKSPACE}"
+
+          {
+            echo "### Parsed file and action-pin shape validation"
+            echo "- Risk-tier label: ${RISK_TIER}"
+            echo "- CODEOWNERS: every active rule has a pattern and valid owner identity shape"
+            echo "- SECURITY policy: nonempty"
+            echo "- Workflow YAML: parsed tree traversal of every uses key"
+            echo "- Local actions/workflows: recursively resolved and parsed; missing, escaped, symlinked, ambiguous, malformed, or cyclic references fail"
+            echo "- External references: approved identity plus full 40-character commit SHA"
+            echo "- Docker and dynamic references: denied"
+            echo "- pull_request_target: denied from parsed event keys"
+            echo "- Live GitHub settings and security products: not evaluated"
+          } >> "${GITHUB_STEP_SUMMARY}"
